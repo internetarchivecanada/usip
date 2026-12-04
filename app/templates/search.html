@@ -14,7 +14,7 @@
 {% elif q %}<p><strong>{{ total|n }}</strong> result{{ '' if total == 1 else 's' }} for “{{ q }}”.</p>{% endif %}
 <ol class="results">
 {% for r in rows %}<li>
-  <span class="badge {{ CATS[r.cat][1] }}">{{ CATS[r.cat][0] }}</span> <span class="small muted">{{ KIND_LABEL.get(r.kind, r.kind) }} · {{ r.section }} · copy from {{ r.ts|d }}</span>
+  <span class="badge {{ CATS[r.cat][1] }}">{{ CATS[r.cat][0] }}</span> <span class="small muted">{{ KIND_LABEL.get(r.kind, r.kind) }} · {{ r.section }} · {{ {'before':'copy from before Jan 20, 2025','after':'copy from after Jan 20, 2025','live':'copy from the live site'}[r.which] }}: {{ r.ts|d }}</span>
   <div class="t"><a href="{{ url_for('view', path=r.path.lstrip('/'), v=r.which) }}">{{ r.title or (r.path|unq) }}</a></div>
   <div class="meta">{{ r.path|unq }} · <a href="{{ url_for('history', path=r.path.lstrip('/')) }}">History</a></div>
   <p class="snip">{{ snip(r.s) }}</p>

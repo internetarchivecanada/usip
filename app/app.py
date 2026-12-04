@@ -105,6 +105,14 @@ def fmt_ts(ts, short=True):
     return "%s %d, %s" % (MO[int(ts[4:6])][:3] if short else MO[int(ts[4:6])], int(ts[6:8]), ts[:4])
 
 
+def fmt_pacific(ts):
+    """A UTC timestamp as a date in Pacific time (where the studio is)."""
+    if not ts or len(ts) < 14:
+        return fmt_ts(ts, False)
+    t = datetime.strptime(ts[:14], "%Y%m%d%H%M%S").replace(tzinfo=timezone.utc).astimezone(ZoneInfo("America/Los_Angeles"))
+    return "%s %d, %d" % (MO[t.month], t.day, t.year)
+
+
 def fmt_long(ts):
     if not ts or len(ts) < 14:
         return fmt_ts(ts, False)
@@ -113,6 +121,7 @@ def fmt_long(ts):
 
 app.jinja_env.filters["d"] = fmt_ts
 app.jinja_env.filters["dl"] = fmt_long
+app.jinja_env.filters["dp"] = fmt_pacific
 app.jinja_env.filters["n"] = lambda x: "{:,}".format(x) if isinstance(x, int) else x
 app.jinja_env.filters["unq"] = lambda p: urllib.parse.unquote(p or "")
 app.jinja_env.filters["nt"] = textlib.nice_title
@@ -256,10 +265,11 @@ def browse():
     w = where_for(show, tk, sec, year, q, args)
     total = db().execute("select count(*) from page where " + w, args).fetchone()[0]
     rows = db().execute("select * from page where %s order by %s limit ? offset ?" % (w, ORDER[sort]), args + [PER, (page - 1) * PER]).fetchall()
-    secs = db().execute("select section, count(*) n from page where %s group by section order by n desc"
-                        % where_for(show, tk, "", year, q, a2 := []), a2).fetchall()
-    years = db().execute("select substr(last_ok,1,4) y, count(*) n from page where %s group by y order by y desc"
-                         % where_for(show, tk, sec, "", q, a3 := []), a3).fetchall()
+    a2, a3 = [], []
+    w2 = where_for(show, tk, "", year, q, a2)
+    secs = db().execute("select section, count(*) n from page where %s group by section order by n desc" % w2, a2).fetchall()
+    w3 = where_for(show, tk, sec, "", q, a3)
+    years = db().execute("select substr(last_ok,1,4) y, count(*) n from page where %s group by y order by y desc" % w3, a3).fetchall()
     return render_template("browse.html", rows=rows, total=total, page=page, per=PER, show=show, tk=tk, sec=sec, year=year, q=q, sort=sort,
                            secs=secs, years=years, qs=lambda **kw: url_for("browse", **{**dict(show=show, type=tk, section=sec, year=year, q=q, sort=sort), **kw}))
 
@@ -349,6 +359,10 @@ def history(path):
         return render_template("missing.html", path="/" + path), 404
     pid = row["id"]
     versions = db().execute("""select dg, min(ts) a, max(ts) b, count(*) n from cap where id=? and st=200 group by dg order by min(ts)""", (pid,)).fetchall()
+    skipped = 0
+    if len(versions) > 60:
+        skipped = len(versions) - 50
+        versions = versions[:10] + versions[-40:]
     other = db().execute("select st, count(*) n, min(ts) a, max(ts) b from cap where id=? and st<>200 group by st order by n desc", (pid,)).fetchall()
     same = []
     if row["dg_pre"] and (row["n_same"] or 1) > 1:
@@ -362,7 +376,7 @@ def history(path):
         pass
     live_read = live_info()["read"]
     parent = row["path"].rsplit("/", 1)[0] if row["path"].count("/") > 1 else ""
-    return render_template("history.html", r=row, versions=versions, other=other, cells=year_cells(pid), same=same, canon=canon, lc=lc,
+    return render_template("history.html", r=row, versions=versions, skipped=skipped, other=other, cells=year_cells(pid), same=same, canon=canon, lc=lc,
                            live_read=live_read, orig=orig_url(row), cal=wb_calendar(row), parent=parent,
                            can_compare=bool((row["has_pre"] and (row["has_post"] or row["has_live"])) or (row["has_post"] and row["has_live"])),
                            copies=copy_options(row))

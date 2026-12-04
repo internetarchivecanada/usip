@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block main %}
 <h1>USIP.org, Rebuilt</h1>
-<p class="lede">See what www.usip.org said before January 20, 2025, what has gone from it since, and what has been added. The Wayback Machine saved these pages; the live site was read on {{ lv.read[:8]|d if lv.read else 'a recent day' }} to see what is there today.</p>
+<p class="lede">See what www.usip.org said before January 20, 2025, what has gone from it since, and what has been added. The Wayback Machine saved these pages; the live site was read on {{ lv.read|dp if lv.read else 'a recent day' }} to see what is there today.</p>
 <form class="searchbox" role="search" action="{{ url_for('search') }}" method="get">
   <label for="q" style="position:absolute;width:1px;height:1px;overflow:hidden">Search the saved pages</label>
   <input id="q" type="search" name="q" placeholder="Search every saved page and PDF" autocomplete="off">

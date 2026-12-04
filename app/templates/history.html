@@ -22,7 +22,7 @@
   <dt>On or after Jan 20, 2025</dt><dd>{% if r.n_ok_post %}{{ r.n_ok_post|n }} working cop{{ 'y' if r.n_ok_post == 1 else 'ies' }}, {{ r.ver_post|n }} different version{{ '' if r.ver_post == 1 else 's' }}; the first on {{ r.first_ok_post|dl }}, the last on {{ r.last_ok_post|dl }}{% else %}no working copy{% endif %}</dd>
   {% if r.first_gone %}<dt>First “not found” copy after the last working one</dt><dd>{{ r.first_gone|dl }}{% if r.first_gone < '20250120000000' %} (before Jan 20, 2025){% endif %}</dd>{% endif %}
   {% if r.first_fwd %}<dt>Started forwarding elsewhere</dt><dd>{{ r.first_fwd|dl }}. The Wayback Machine saw this address forward to another address; we did not check that the other address holds the same material.</dd>{% endif %}
-  <dt>The live site, read {{ live_read[:8]|d if live_read else 'recently' }}</dt><dd>{% if r.live %}Lists this address.{% else %}Does not list this address.{% endif %}
+  <dt>The live site, read {{ live_read|dp if live_read else 'recently' }}</dt><dd>{% if r.live %}Lists this address.{% else %}Does not list this address.{% endif %}
     {% if lc %}Requested directly on {{ lc.checked|dl }}: {% if lc.status == 404 %}not found (404){% elif lc.status in (301,302,307,308) %}forwarded to {{ lc.location }}{% elif lc.status == 200 %}found (200){% else %}answered {{ lc.status }}{% endif %}.{% endif %}</dd>
   {% if r.n_same and r.n_same > 1 %}<dt>Identical copies</dt><dd>{{ r.n_same - 1 }} other address{{ '' if r.n_same == 2 else 'es' }} served the identical page{% if canon %}; this address shares the copy of <a href="{{ url_for('history', path=canon.path.lstrip('/')) }}">{{ canon.path|unq }}</a>{% endif %}.</dd>{% endif %}
 </dl>
@@ -45,6 +45,7 @@
 <table><thead><tr><th>Version</th><th>First saved</th><th>Last saved</th><th class="num">Copies</th><th>Open</th></tr></thead><tbody>
 {% for v in versions %}<tr><td>{{ loop.index }}{% if v.a >= '20250120000000' %} <span class="badge added">after Jan 20, 2025</span>{% endif %}</td><td>{{ v.a|dl }}</td><td>{{ v.b|dl }}</td><td class="num">{{ v.n }}</td>
 <td><a href="https://web.archive.org/web/{{ v.b }}/{{ orig }}">Wayback Machine copy</a></td></tr>{% endfor %}</tbody></table>
+{% if skipped %}<p class="small muted">{{ skipped|n }} versions in between are not listed here; the Wayback Machine link above opens all of its copies.</p>{% endif %}
 {% endif %}
 {% if other %}
 <h2>Other answers the Wayback Machine saw</h2>

@@ -256,8 +256,9 @@ def files():
         c.execute("insert or replace into livecheck values (?,?,?,?,?,?,?)",
                   (p, "file", time.strftime("%Y%m%d%H%M%S", time.gmtime()), st, loc, round(time.time() - t, 1), note))
         n += 1
-        if n % 200 == 0:
+        if n % 20 == 0:
             c.commit()
+        if n % 500 == 0:
             log("%d checked" % n)
         if st in (429, 503):
             time.sleep(60)

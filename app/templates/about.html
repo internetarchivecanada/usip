@@ -10,7 +10,7 @@
 <h2>Source of the material</h2>
 <ul>
 <li><strong>The Wayback Machine</strong> (<a href="https://web.archive.org/">web.archive.org</a>) saved copies of www.usip.org from December 1996. Its index lists {{ (cs.docs.values()|sum)|n }} pages and documents that loaded normally at least once, and about 5 million saved copies of them. Every page and PDF here is a copy it saved, shown unchanged except that links are rewritten to stay inside this site. Scripts are not run.</li>
-<li><strong>The live site</strong> (<a href="https://www.usip.org/">www.usip.org</a>) was read on {{ lv.read[:8]|d if lv.read else 'the dates shown on each page' }}: its own sitemap and its WordPress listing name {{ lv.n }} addresses, and each was copied. We also requested a small random sample of old addresses, one at a time and gently (the live site answers an address it does not have slowly), to confirm that they are not found.</li>
+<li><strong>The live site</strong> (<a href="https://www.usip.org/">www.usip.org</a>) was read on {{ lv.read|dp if lv.read else 'the dates shown on each page' }}: its own sitemap and its WordPress listing name {{ lv.n }} addresses, and each was copied. We also requested a small random sample of old addresses, one at a time and gently (the live site answers an address it does not have slowly), to confirm that they are not found.</li>
 </ul>
 
 <h2>Dates covered</h2>
