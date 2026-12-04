@@ -16,7 +16,7 @@ Live at https://wayback-labs.sf.archive.org/usip/ (a Wayback Machine Labs tile).
 - **Code.** Python 3.12. `tools/` builds the data; `app/` is a Flask application (SQLite, waitress) served under `/usip/`.
   Made by Claude (Anthropic) in Claude Code at the direction of Mark Graham, Internet Archive.
 
-Pipeline, in order (data folder is `$USIP_DATA`, `/Volumes/8tb-ext/data/usip` on the studio):
+Pipeline, in order (data folder is `$USIP_DATA`, `/opt/services/usip/data` on the studio):
 
 ```sh
 python tools/cdx_pull.py "url=www.usip.org&matchType=host" $USIP_DATA/inventory/cdx-www 3   # the capture index, resumable

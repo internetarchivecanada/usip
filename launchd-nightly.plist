@@ -3,9 +3,8 @@
 <plist version="1.0"><dict>
   <key>Label</key><string>com.wbmstudio.usip-nightly</string>
   <key>ProgramArguments</key><array>
-    <string>/usr/local/libexec/extdrive-exec</string><string>/usr/local/libexec/extdrive-gate</string><string>/Volumes/8tb-ext</string>
     <string>/bin/bash</string><string>/opt/services/usip/tools/nightly.sh</string></array>
-  <key>EnvironmentVariables</key><dict><key>USIP_DATA</key><string>/Volumes/8tb-ext/data/usip</string></dict>
+  <key>EnvironmentVariables</key><dict><key>USIP_DATA</key><string>/opt/services/usip/data</string></dict>
   <key>StartCalendarInterval</key><dict><key>Hour</key><integer>4</integer><key>Minute</key><integer>20</integer></dict>
   <key>UserName</key><string>mark</string>
   <key>WorkingDirectory</key><string>/opt/services/usip/tools</string>

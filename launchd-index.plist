@@ -3,9 +3,8 @@
 <plist version="1.0"><dict>
   <key>Label</key><string>com.wbmstudio.usip-index</string>
   <key>ProgramArguments</key><array>
-    <string>/usr/local/libexec/extdrive-exec</string><string>/usr/local/libexec/extdrive-gate</string><string>/Volumes/8tb-ext</string>
     <string>/opt/homebrew/bin/python3.12</string><string>-u</string><string>/opt/services/usip/tools/index.py</string><string>run</string></array>
-  <key>EnvironmentVariables</key><dict><key>USIP_DATA</key><string>/Volumes/8tb-ext/data/usip</string></dict>
+  <key>EnvironmentVariables</key><dict><key>USIP_DATA</key><string>/opt/services/usip/data</string></dict>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
   <key>ThrottleInterval</key><integer>120</integer>
