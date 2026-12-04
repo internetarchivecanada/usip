@@ -102,12 +102,12 @@ def once(pool=None):
 def recat():
     s = sconn()
     u = sqlite3.connect("file:%s?mode=ro" % os.path.join(DATA, "usip.db"), uri=True, timeout=120)
-    n = 0
-    for id_, cat in u.execute("select id, cat from page"):
-        s.execute("update doc set cat=? where id=? and cat<>?", (cat, id_, cat))
-        n += 1
+    want = dict(u.execute("select id, cat from page"))
+    changes = [(want[id_], rid) for rid, id_, cat in s.execute("select rowid, id, cat from doc")
+               if id_ in want and want[id_] != cat]
+    s.executemany("update doc set cat=? where rowid=?", changes)
     s.commit()
-    log("refreshed groups for", n, "addresses")
+    log("refreshed groups for", len(changes), "of", len(want), "addresses")
 
 
 def settle():
