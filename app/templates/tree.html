@@ -4,7 +4,7 @@
 <h1>The site as a folder tree</h1>
 <p class="muted">Every address ever saved as working, grouped by its folder. Choose which addresses to count:</p>
 <ul class="pills">{% for k, v in SHOW.items() %}<li><a href="{{ url_for('tree', path=prefix.strip('/'), show=k, type=tk) }}"{% if k == show %} aria-current="page"{% endif %}>{{ v[0] }}</a></li>{% endfor %}</ul>
-<p class="small" aria-label="Where you are">{% for name, href in crumbs %}{% if not loop.last %}<a href="{{ href }}?show={{ show }}&amp;type={{ tk }}">{{ name }}</a> › {% else %}<strong>{{ name }}</strong>{% endif %}{% endfor %}</p>
+<nav class="small" aria-label="Where you are">{% for name, href in crumbs %}{% if not loop.last %}<a href="{{ href }}?show={{ show }}&amp;type={{ tk }}">{{ name }}</a> › {% else %}<strong>{{ name }}</strong>{% endif %}{% endfor %}</nav>
 {% if here %}<p><a href="{{ url_for('history', path=here.path.lstrip('/')) }}">History of this address itself</a></p>{% endif %}
 {% if folders %}<h2>Folders ({{ nfold|n }}{% if nfold > folders|length %}, the largest {{ folders|length }} shown{% endif %})</h2>
 <table><thead><tr><th>Folder</th><th class="num">Addresses</th><th>Of these</th></tr></thead><tbody>

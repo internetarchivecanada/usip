@@ -574,7 +574,8 @@ def bar_html(row, v, ts, copies, note=""):
     h = ('<div id="usip-bar"><style>%s</style>'
          '<span class="row"><strong>USIP.org, Rebuilt</strong> · <span class="b %s">%s</span> This is %s %s. '
          '<a href="%s">Full history of this address</a> · <a href="%s">Browse</a> · <a href="%s">Search</a> · <a href="%s">Wayback Machine</a></span>'
-         '<span class="row">Show: %s</span>%s</div>') % (
+         '<span class="row">Show: %s</span>%s'
+         '<span class="row small">Made by Claude, an AI model made by Anthropic, working in Claude Code at the direction of Mark Graham (Internet Archive).</span></div>') % (
         BAR_CSS, cls, escape(short), what, escape(fmt_long(ts)), escape(url_for("history", path=row["path"].lstrip("/"))),
         escape(url_for("browse")), escape(url_for("search")), escape(wb_calendar(row)), sw,
         ('<span class="row">%s</span>' % escape(note)) if note else "")

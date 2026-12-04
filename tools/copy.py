@@ -204,7 +204,7 @@ def one(row):
                 last_err = "%s: %s" % (cts, prob)
                 note = (note + "; " if note else "") + "capture %s skipped: %s" % (cts, prob)
                 continue
-            dg = hashlib.sha1(body).hexdigest()
+            dg = hashlib.sha1(body, usedforsecurity=False).hexdigest()
             file = os.path.join("raw", dg[:2], "%s.%s" % (dg[:20], ext_for(kind, path)))
             full = os.path.join(DATA, file)
             os.makedirs(os.path.dirname(full), exist_ok=True)

@@ -119,7 +119,7 @@ def title_of(s):
 
 
 def save(body, ext):
-    h = hashlib.sha1(body).hexdigest()
+    h = hashlib.sha1(body, usedforsecurity=False).hexdigest()
     rel = os.path.join("live", "raw", h[:2], "%s.%s" % (h[:20], ext))
     full = os.path.join(DATA, rel)
     os.makedirs(os.path.dirname(full), exist_ok=True)
