@@ -1,0 +1,6 @@
+redir /usip /usip/
+handle_path /usip/* {
+	reverse_proxy 127.0.0.1:8412 {
+		header_up X-Forwarded-Prefix /usip
+	}
+}

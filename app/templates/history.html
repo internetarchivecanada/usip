@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}History of {{ (r.title|nt) or (r.path|unq) }} · USIP.org, Rebuilt{% endblock %}
+{% block main %}
+<p class="small"><a href="{{ url_for('browse') }}">Browse</a> › <a href="{{ url_for('tree', path=parent.strip('/')) }}">{{ parent|unq or '/' }}</a></p>
+<h1>{{ (r.title|nt) or (r.path|unq) }}</h1>
+<p><span class="badge {{ CATS[r.cat][1] }}">{{ CATS[r.cat][0] }}</span> <span class="small muted">{{ KIND_LABEL[r.kind] }} · {{ r.section }}</span></p>
+<p class="lede" style="font-size:1.05rem">{{ CATS[r.cat][2] }}</p>
+<p class="muted" style="overflow-wrap:anywhere">Address on the original site: <code>{{ orig|unq }}</code></p>
+<p>
+{% if copies.get('before') %}<a class="btn" href="{{ url_for('view', path=r.path.lstrip('/'), v='before') }}">See it as it was before Jan 20, 2025 ({{ copies['before'][1]|d }})</a>{% endif %}
+{% if copies.get('after') %}<a class="btn sec" href="{{ url_for('view', path=r.path.lstrip('/'), v='after') }}">Newest copy after Jan 20, 2025 ({{ copies['after'][1]|d }})</a>{% endif %}
+{% if copies.get('live') %}<a class="btn sec" href="{{ url_for('view', path=r.path.lstrip('/'), v='live') }}">The live site's page ({{ copies['live'][1]|d }})</a>{% endif %}
+{% if can_compare %}<a class="btn sec" href="{{ url_for('compare', path=r.path.lstrip('/')) }}">Compare the copies</a>{% endif %}
+<a class="btn sec" href="{{ cal }}">All copies in the Wayback Machine</a>
+</p>
+{% if not copies %}<p class="note">Our own copy of this {{ KIND_LABEL[r.kind]|lower }} has not been made yet{% if r.alias_of and canon %} (it shares its copy with <a href="{{ url_for('history', path=canon.path.lstrip('/')) }}">{{ canon.path|unq }}</a>){% endif %}. The Wayback Machine link above opens its copies.</p>{% endif %}
+
+<h2>What the evidence shows</h2>
+<dl class="facts">
+  <dt>First working copy</dt><dd>{{ r.first_ok|dl if r.first_ok else 'none' }}</dd>
+  <dt>Before Jan 20, 2025</dt><dd>{% if r.n_ok_pre %}{{ r.n_ok_pre|n }} working cop{{ 'y' if r.n_ok_pre == 1 else 'ies' }}, {{ r.ver_pre|n }} different version{{ '' if r.ver_pre == 1 else 's' }}; the last on {{ r.last_ok_pre|dl }}{% else %}no working copy{% endif %}</dd>
+  <dt>On or after Jan 20, 2025</dt><dd>{% if r.n_ok_post %}{{ r.n_ok_post|n }} working cop{{ 'y' if r.n_ok_post == 1 else 'ies' }}, {{ r.ver_post|n }} different version{{ '' if r.ver_post == 1 else 's' }}; the first on {{ r.first_ok_post|dl }}, the last on {{ r.last_ok_post|dl }}{% else %}no working copy{% endif %}</dd>
+  {% if r.first_gone %}<dt>First “not found” copy after the last working one</dt><dd>{{ r.first_gone|dl }}{% if r.first_gone < '20250120000000' %} (before Jan 20, 2025){% endif %}</dd>{% endif %}
+  {% if r.first_fwd %}<dt>Started forwarding elsewhere</dt><dd>{{ r.first_fwd|dl }}. The Wayback Machine saw this address forward to another address; we did not check that the other address holds the same material.</dd>{% endif %}
+  <dt>The live site, read {{ live_read[:8]|d if live_read else 'recently' }}</dt><dd>{% if r.live %}Lists this address.{% else %}Does not list this address.{% endif %}
+    {% if lc %}Requested directly on {{ lc.checked|dl }}: {% if lc.status == 404 %}not found (404){% elif lc.status in (301,302,307,308) %}forwarded to {{ lc.location }}{% elif lc.status == 200 %}found (200){% else %}answered {{ lc.status }}{% endif %}.{% endif %}</dd>
+  {% if r.n_same and r.n_same > 1 %}<dt>Identical copies</dt><dd>{{ r.n_same - 1 }} other address{{ '' if r.n_same == 2 else 'es' }} served the identical page{% if canon %}; this address shares the copy of <a href="{{ url_for('history', path=canon.path.lstrip('/')) }}">{{ canon.path|unq }}</a>{% endif %}.</dd>{% endif %}
+</dl>
+
+<h2>Saved copies by year</h2>
+<div class="strip" role="img" aria-label="One box per year showing how the Wayback Machine's copies of this address turned out">
+{% for y, d in cells %}
+  <div class="y{% if y == '2025' %} cut{% endif %}">
+    <div class="c {% if d.get('ok') %}ok{% elif d.get('gone') %}gone{% elif d.get('fwd') %}fwd{% elif d.get('blocked') or d.get('other') %}blocked{% else %}none{% endif %}" title="{{ y }}: {{ d.get('ok',0) }} working, {{ d.get('gone',0) }} not found, {{ d.get('fwd',0) }} forwards, {{ d.get('blocked',0) + d.get('other',0) }} turned away or errors"></div>{{ y[2:] }}{% if y == '2025' %}<span class="cutl" style="left:{{ (loop.index0 * 36) }}px">Jan 20, 2025 ▸</span>{% endif %}</div>
+{% endfor %}
+</div>
+<div class="legend"><span><i style="background:#2f9e68"></i>a working copy</span><span><i style="background:#d4452d"></i>saved as not found</span><span><i style="background:#d9a21b"></i>saved as a forward</span><span><i style="background:#8c8080"></i>turned away or an error</span></div>
+<details><summary>The same counts as a table</summary>
+<table><caption class="small muted">Copies the Wayback Machine saved, by year</caption><thead><tr><th>Year</th><th class="num">Working</th><th class="num">Not found</th><th class="num">Forwards</th><th class="num">Turned away or errors</th></tr></thead><tbody>
+{% for y, d in cells %}<tr><td>{{ y }}</td><td class="num">{{ d.get('ok',0) }}</td><td class="num">{{ d.get('gone',0) }}</td><td class="num">{{ d.get('fwd',0) }}</td><td class="num">{{ d.get('blocked',0) + d.get('other',0) }}</td></tr>{% endfor %}</tbody></table></details>
+
+{% if versions %}
+<h2>Different versions that loaded normally</h2>
+<p class="small muted">Copies with byte-for-byte identical content count as one version. A version that appears only after Jan 20, 2025 is new content.</p>
+<table><thead><tr><th>Version</th><th>First saved</th><th>Last saved</th><th class="num">Copies</th><th>Open</th></tr></thead><tbody>
+{% for v in versions %}<tr><td>{{ loop.index }}{% if v.a >= '20250120000000' %} <span class="badge added">after Jan 20, 2025</span>{% endif %}</td><td>{{ v.a|dl }}</td><td>{{ v.b|dl }}</td><td class="num">{{ v.n }}</td>
+<td><a href="https://web.archive.org/web/{{ v.b }}/{{ orig }}">Wayback Machine copy</a></td></tr>{% endfor %}</tbody></table>
+{% endif %}
+{% if other %}
+<h2>Other answers the Wayback Machine saw</h2>
+<table><thead><tr><th>Answer</th><th class="num">Times</th><th>First</th><th>Last</th></tr></thead><tbody>
+{% for o in other %}<tr><td>{{ {301:'Forwarded (301)',302:'Forwarded (302)',307:'Forwarded (307)',308:'Forwarded (308)',404:'Not found (404)',410:'Gone (410)',403:'Turned away (403)',401:'Sign-in asked (401)',429:'Too many requests (429)',503:'Unavailable (503)',0:'No answer recorded'}.get(o.st, 'Answer ' ~ o.st) }}</td><td class="num">{{ o.n|n }}</td><td>{{ o.a|d }}</td><td>{{ o.b|d }}</td></tr>{% endfor %}</tbody></table>
+<p class="small muted">From about 2024 the Wayback Machine's crawler was often turned away from usip.org (403), so gaps in the saved copies after that do not show that a page was removed.</p>
+{% endif %}
+{% if same %}
+<h2>Other addresses with the identical copy</h2>
+<ul class="small">{% for s in same %}<li><a href="{{ url_for('history', path=s.path.lstrip('/')) }}">{{ s.path|unq }}</a></li>{% endfor %}{% if r.n_same - 1 > same|length %}<li>and {{ r.n_same - 1 - same|length }} more</li>{% endif %}</ul>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}USIP.org, Rebuilt{% endblock %}</title>
+<meta name="description" content="{% block desc %}See what www.usip.org said before January 20, 2025, what has gone from it since, and what has been added. The Wayback Machine saved these pages, and the live site was read to see what is there today.{% endblock %}">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top"><div class="in">
+  <a href="https://archive.org/"><img src="{{ url_for('static', filename='internet-archive.png') }}" alt="Internet Archive" width="38" height="38"></a>
+  <a class="name" href="{{ url_for('home') }}">USIP.org, Rebuilt</a>
+  <nav aria-label="Main">
+    <a href="{{ url_for('home') }}">Home</a>
+    <a href="{{ url_for('browse') }}">Browse</a>
+    <a href="{{ url_for('search') }}">Search</a>
+    <a href="{{ url_for('tree') }}">The site as a folder tree</a>
+    <a href="{{ url_for('about') }}">About</a>
+  </nav>
+</div></header>
+<main id="main">
+{% block main %}{% endblock %}
+</main>
+<footer><div class="in">
+  <p>A Wayback Machine Labs experiment, Internet Archive. Not an official United States Institute of Peace website, and not an official U.S. government publication.</p>
+  <p>Feedback? <a href="mailto:info@archive.org?subject=USIP.org%2C%20Rebuilt">Email us</a></p>
+  <p>This site was made by Claude, an AI model made by Anthropic, working in Claude Code at the direction of Mark Graham (Internet Archive). Mark Graham decided what it should be and what it should cover; Claude did the research and wrote the code.</p>
+  <p>Last updated <time datetime="{{ updated_iso }}">{{ updated_txt }}</time></p>
+</div></footer>
+</body>
+</html>

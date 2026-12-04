@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}About · USIP.org, Rebuilt{% endblock %}
+{% block main %}
+<h1>About USIP.org, Rebuilt</h1>
+<p class="lede">A reading copy of www.usip.org, the website of the United States Institute of Peace, built from the Wayback Machine's saved copies and from the live site. It shows what was online before January 20, 2025, what has gone since, what has been added, and everything that was ever there.</p>
+
+<h2>The project</h2>
+<p>The website of the United States Institute of Peace changed a great deal in 2025 and 2026. A notice about its operating status appeared on the home page in February 2025, its menus changed through the year, the Drupal site was replaced, and the live site today is a small WordPress site titled “Donald J. Trump Institute of Peace”. This project lets anyone read the old pages, see which were online before January 20, 2025, and see which have gone or been added since. It is not an official United States Institute of Peace website, and it takes no position on why anything changed.</p>
+
+<h2>Source of the material</h2>
+<ul>
+<li><strong>The Wayback Machine</strong> (<a href="https://web.archive.org/">web.archive.org</a>) saved copies of www.usip.org from December 1996. Its index lists {{ (cs.docs.values()|sum)|n }} pages and documents that loaded normally at least once, and about 5 million saved copies of them. Every page and PDF here is a copy it saved, shown unchanged except that links are rewritten to stay inside this site. Scripts are not run.</li>
+<li><strong>The live site</strong> (<a href="https://www.usip.org/">www.usip.org</a>) was read on {{ lv.read[:8]|d if lv.read else 'the dates shown on each page' }}: its own sitemap and its WordPress listing name {{ lv.n }} addresses, and each was copied. We also requested a small random sample of old addresses, one at a time and gently (the live site answers an address it does not have slowly), to confirm that they are not found.</li>
+</ul>
+
+<h2>Dates covered</h2>
+<p>December 1996 to {{ updated_txt.split(',')[0] if updated_txt else 'now' }}. The dividing line is January 20, 2025 at 00:00 UTC; “before” means a copy with an earlier date.</p>
+
+<h2>How each address is labeled</h2>
+<p>A <em>working copy</em> is a copy the Wayback Machine saved when the address answered normally. Every label comes only from what was observed, and only the copies and the live reading are used.</p>
+<dl class="facts">
+{% for k, v in CATS.items() %}<dt><span class="badge {{ v[1] }}">{{ v[0] }}</span></dt><dd>{{ v[2] }}</dd>{% endfor %}
+</dl>
+<p>“Added since” means first <em>saved</em> on or after that date, not the date the page was written: a page can be older than its first saved copy. “Gone” means the address is not on the live site today; it does not say who removed it or why, and an address that forwards elsewhere is shown as such, without a claim that the material moved or did not. From about 2024 the Wayback Machine's crawler was often turned away by the site, so a gap in the saved copies is not evidence of removal.</p>
+
+<h2>What is left out</h2>
+<ul>
+<li>Other usip.org web hosts, such as subdomains, are not included; this is www.usip.org only.</li>
+<li>About 270,000 addresses that carry ? parameters (page numbers, filters, tracking codes) are not listed one by one. Links to them open the Wayback Machine's copy.</li>
+<li>Pages are copied first; PDFs and documents second. Images, style sheets, audio and video are shown from the Wayback Machine's own copy rather than from ours, so a few older pages may look plain if it has none. Audio and video files are listed but not copied.</li>
+<li>Addresses that served an identical copy (for example a page and its Drupal node number, or addresses a crawler made up from relative links) are listed under one address and noted on the others.</li>
+<li>Copies that the Wayback Machine cut short (for example at exactly 1 MiB) or that are a bot-check page are skipped in favor of a complete copy of the same address when one exists.</li>
+</ul>
+
+<h2>How it was built</h2>
+<p>Python read the Wayback Machine's index (about 9 million rows), decided each address's group from its saved copies and the live reading, copied the newest working copy from before January 20, 2025 and the newest from on or after it, and indexed their text for search. The pages are served by a small Flask application with SQLite databases. Numbers are from the index read on December 3, 2026 and change as copying goes on.</p>
+
+<h2>Links</h2>
+<p><a href="https://archive.org/">Internet Archive</a> · <a href="https://web.archive.org/">Wayback Machine</a> · <a href="https://web.archive.org/web/*/usip.org*">usip.org in the Wayback Machine</a></p>
+<p>Web archives are welcome to capture this site. If your crawler has trouble capturing it, contact info@archive.org.</p>
+{% endblock %}

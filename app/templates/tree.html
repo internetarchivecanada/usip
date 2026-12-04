@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Folder {{ prefix|unq }} · USIP.org, Rebuilt{% endblock %}
+{% block main %}
+<h1>The site as a folder tree</h1>
+<p class="muted">Every address ever saved as working, grouped by its folder. Choose which addresses to count:</p>
+<ul class="pills">{% for k, v in SHOW.items() %}<li><a href="{{ url_for('tree', path=prefix.strip('/'), show=k, type=tk) }}"{% if k == show %} aria-current="page"{% endif %}>{{ v[0] }}</a></li>{% endfor %}</ul>
+<p class="small" aria-label="Where you are">{% for name, href in crumbs %}{% if not loop.last %}<a href="{{ href }}?show={{ show }}&amp;type={{ tk }}">{{ name }}</a> › {% else %}<strong>{{ name }}</strong>{% endif %}{% endfor %}</p>
+{% if here %}<p><a href="{{ url_for('history', path=here.path.lstrip('/')) }}">History of this address itself</a></p>{% endif %}
+{% if folders %}<h2>Folders ({{ nfold|n }}{% if nfold > folders|length %}, the largest {{ folders|length }} shown{% endif %})</h2>
+<table><thead><tr><th>Folder</th><th class="num">Addresses</th><th>Of these</th></tr></thead><tbody>
+{% for name, f in folders %}<tr><td><a href="{{ url_for('tree', path=(prefix.strip('/') + '/' + name).strip('/'), show=show, type=tk) }}">{{ name|unq }}/</a></td><td class="num">{{ f.n|n }}</td>
+<td class="small">{% for c, n in f.cats.items() %}<span class="badge {{ CATS[c][1] }}">{{ CATS[c][0] }}: {{ n|n }}</span> {% endfor %}</td></tr>{% endfor %}</tbody></table>{% endif %}
+{% if files %}<h2>Addresses in this folder ({{ nfiles|n }}{% if nfiles > files|length %}, first {{ files|length }} shown{% endif %})</h2>
+<ol class="results">{% for r in files %}<li><span class="badge {{ CATS[r.cat][1] }}">{{ CATS[r.cat][0] }}</span> <a href="{{ url_for('history', path=r.path.lstrip('/')) }}">{{ r.path[prefix|length:]|unq or '(this folder)' }}</a>
+  <span class="small muted">{{ (r.title|nt) or '' }}</span></li>{% endfor %}</ol>{% endif %}
+{% if not folders and not files %}<p class="note">No addresses here for this choice. Try “Everything ever online”.</p>{% endif %}
+{% endblock %}

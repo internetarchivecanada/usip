@@ -1,0 +1,746 @@
+"""USIP.org, Rebuilt: www.usip.org from the Wayback Machine and the live web, with what was online before January 20, 2025,
+what has gone since, what was added since, and everything that was ever there.
+
+Every saved page is shown as the Wayback Machine captured it; only links are rewritten as it is served, and a bar is
+added saying what the copy is. Flask, served under a path prefix (X-Forwarded-Prefix).
+"""
+import csv, difflib, html as htmlmod, io, json, os, re, sqlite3, threading, time, urllib.parse
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+from flask import Flask, Response, abort, redirect, render_template, request, send_file, stream_with_context, url_for
+from markupsafe import Markup, escape
+import textlib
+
+DATA = os.environ.get("USIP_DATA", "/opt/services/usip/data")
+HOST = "www.usip.org"
+CUT = "20250120000000"
+WB = "https://web.archive.org/web/"
+PER = 40
+FILE_KINDS = ("page", "pdf", "document")
+
+app = Flask(__name__)
+
+
+class Prefix:
+    def __init__(self, wsgi):
+        self.wsgi = wsgi
+
+    def __call__(self, env, start):
+        p = env.get("HTTP_X_FORWARDED_PREFIX", "")
+        if p:
+            env["SCRIPT_NAME"] = p.rstrip("/")
+        return self.wsgi(env, start)
+
+
+app.wsgi_app = Prefix(app.wsgi_app)
+_local = threading.local()
+
+
+# ---------------------------------------------------------------- data
+def _open(name, extra=()):
+    path = os.path.join(DATA, name)
+    c = sqlite3.connect("file:%s?mode=ro" % path, uri=True, check_same_thread=False, timeout=15)
+    c.row_factory = sqlite3.Row
+    for alias, other in extra:
+        if os.path.exists(os.path.join(DATA, other)):
+            c.execute("attach database ? as %s" % alias, ("file:%s?mode=ro" % os.path.join(DATA, other),))
+    return c
+
+
+def db():
+    c = getattr(_local, "u", None)
+    if c is None:
+        c = _local.u = _open("usip.db", (("cp", "copy.db"), ("lv", "live.db")))
+    return c
+
+
+def sdb():
+    c = getattr(_local, "s", None)
+    if c is None and os.path.exists(os.path.join(DATA, "search.db")):
+        c = _local.s = _open("search.db")
+    return c
+
+
+# ---------------------------------------------------------------- words
+CATS = {
+    "kept": ("On the live site today", "kept",
+             "This address is on the live site today, and it had a working copy before January 20, 2025. The page may have changed: compare the copies."),
+    "gone_after": ("Gone since Jan 20, 2025", "gone",
+                   "The Wayback Machine saved a working copy on or after January 20, 2025, and this address is not on the live site today."),
+    "gone_unknown": ("Not on the live site · removal not dated", "unknown",
+                     "This address had a working copy before January 20, 2025 and is not on the live site today. No saved copy shows whether it was still online on January 20, 2025 or when it came down."),
+    "gone_before": ("Gone before Jan 20, 2025", "earlier",
+                    "The Wayback Machine saved a working copy of this address, then later saw it not found, and that was before January 20, 2025. It is not on the live site today."),
+    "new_live": ("Added since Jan 20, 2025 · on the live site", "added",
+                 "The Wayback Machine's first working copy of this address is from on or after January 20, 2025, and the live site lists it today."),
+    "new_gone": ("Added since Jan 20, 2025 · no longer on the live site", "addedgone",
+                 "The Wayback Machine's first working copy of this address is from on or after January 20, 2025. It is not on the live site today."),
+}
+SHOW = {
+    "before": ("Online before Jan 20, 2025", ("kept", "gone_after", "gone_unknown", "gone_before")),
+    "kept": ("Still on the live site", ("kept",)),
+    "removed": ("Gone since Jan 20, 2025", ("gone_after",)),
+    "undated": ("Not on the live site, removal not dated", ("gone_unknown",)),
+    "earlier": ("Gone before Jan 20, 2025", ("gone_before",)),
+    "added": ("Added since Jan 20, 2025", ("new_live", "new_gone")),
+    "all": ("Everything ever online", tuple(CATS)),
+}
+TYPES = {
+    "docs": ("Pages and documents", ("page", "pdf", "document")),
+    "page": ("Web pages", ("page",)),
+    "pdf": ("PDF files", ("pdf",)),
+    "image": ("Images", ("image",)),
+    "media": ("Audio and video", ("audio", "video")),
+    "other": ("Other files", ("other", "asset")),
+    "all": ("Every kind", ("page", "pdf", "document", "image", "audio", "video", "other", "asset")),
+}
+KIND_LABEL = {"page": "Web page", "pdf": "PDF", "document": "Document", "image": "Image", "audio": "Audio", "video": "Video",
+              "other": "File", "asset": "Site file"}
+MO = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+
+
+def fmt_ts(ts, short=True):
+    if not ts or len(ts) < 8:
+        return ""
+    return "%s %d, %s" % (MO[int(ts[4:6])][:3] if short else MO[int(ts[4:6])], int(ts[6:8]), ts[:4])
+
+
+def fmt_long(ts):
+    if not ts or len(ts) < 14:
+        return fmt_ts(ts, False)
+    return "%s, %s:%s UTC" % (fmt_ts(ts, False), ts[8:10], ts[10:12])
+
+
+app.jinja_env.filters["d"] = fmt_ts
+app.jinja_env.filters["dl"] = fmt_long
+app.jinja_env.filters["n"] = lambda x: "{:,}".format(x) if isinstance(x, int) else x
+app.jinja_env.filters["unq"] = lambda p: urllib.parse.unquote(p or "")
+app.jinja_env.filters["nt"] = textlib.nice_title
+app.jinja_env.globals.update(CATS=CATS, SHOW=SHOW, TYPES=TYPES, KIND_LABEL=KIND_LABEL)
+
+
+def updated():
+    r = None
+    try:
+        r = db().execute("select v from meta where k='synced'").fetchone()
+    except sqlite3.Error:
+        pass
+    ts = r[0] if r else time.strftime("%Y%m%d%H%M%S", time.gmtime())
+    t = datetime.strptime(ts, "%Y%m%d%H%M%S").replace(tzinfo=timezone.utc).astimezone(ZoneInfo("America/Los_Angeles"))
+    return t.isoformat(timespec="minutes"), t.strftime("%B %-d, %Y, %-I:%M %p %Z")
+
+
+@app.context_processor
+def ctx():
+    iso, txt = updated()
+    return dict(updated_iso=iso, updated_txt=txt)
+
+
+# ---------------------------------------------------------------- addresses
+PATH_SAFE = "/:@!$&'()*+,;=-._~"
+
+
+def key_of(path):
+    p = "/" + path.lstrip("/")
+    return "org,usip)" + urllib.parse.quote(urllib.parse.unquote(p), safe=PATH_SAFE).lower()
+
+
+def find(path):
+    """The catalogue row for an address, trying the usual variants (trailing slash, index.php prefix)."""
+    base = "/" + path.lstrip("/")
+    cands = [base]
+    cands.append(base[:-1] if base.endswith("/") and len(base) > 1 else base + "/")
+    if not base.startswith("/index.php"):
+        cands.append("/index.php" + base)
+    for p in cands:
+        r = db().execute("select * from page where urlkey=?", (key_of(p),)).fetchone()
+        if r:
+            return r
+    return None
+
+
+def orig_url(row):
+    return "https://" + HOST + (row["path"] if row else "/")
+
+
+def wb_calendar(row):
+    return "https://web.archive.org/web/*/" + orig_url(row)
+
+
+def wb_copy(ts, row, flavor=""):
+    return "%s%s%s/%s" % (WB, ts, flavor, orig_url(row))
+
+
+def counts():
+    """Headline numbers (cached for a minute)."""
+    c = getattr(_local, "counts", None)
+    if c and time.time() - c[0] < 60:
+        return c[1]
+    out = {}
+    for tk, (_, kinds) in TYPES.items():
+        q = "select cat, count(*) from page where kind in (%s) group by cat" % ",".join("?" * len(kinds))
+        out[tk] = {cat: n for cat, n in db().execute(q, kinds)}
+    _local.counts = (time.time(), out)
+    return out
+
+
+def total_for(tk, show):
+    cs = counts()[tk]
+    return sum(cs.get(c, 0) for c in SHOW[show][1])
+
+
+app.jinja_env.globals.update(total_for=total_for, counts=counts)
+
+
+# ---------------------------------------------------------------- home
+@app.route("/")
+def home():
+    cs = counts()["docs"]
+    by_year = db().execute("""select substr(last_ok,1,4) y, count(*) n from page where kind in ('page','pdf','document')
+                              and last_ok is not null and cat not in ('kept','new_live') group by y order by y""").fetchall()
+    secs = db().execute("""select section, count(*) n, sum(cat='gone_after') g, sum(cat in ('new_live','new_gone')) a
+                           from page where kind in ('page','pdf','document') group by section order by n desc""").fetchall()
+    gm = db().execute("select max(n) from (select count(*) n from page group by substr(last_ok,1,4))").fetchone()[0]
+    return render_template("home.html", cs=cs, by_year=by_year, secs=secs, ymax=gm, lv=live_info())
+
+
+def live_info():
+    try:
+        r = db().execute("select max(last_listed) t, count(*) n from lv.live_list where gone is null").fetchone()
+        return {"read": r["t"], "n": r["n"]}
+    except sqlite3.Error:
+        return {"read": None, "n": 0}
+
+
+# ---------------------------------------------------------------- browse
+def filters():
+    show = request.args.get("show", "before")
+    show = show if show in SHOW else "before"
+    tk = request.args.get("type", "docs")
+    tk = tk if tk in TYPES else "docs"
+    sec = request.args.get("section", "")
+    year = request.args.get("year", "")
+    year = year if re.fullmatch(r"\d{4}", year or "") else ""
+    q = (request.args.get("q") or "").strip()[:200]
+    sort = request.args.get("sort", "last")
+    sort = sort if sort in ("last", "first", "path", "title") else "last"
+    return show, tk, sec, year, q, sort
+
+
+def where_for(show, tk, sec, year, q, args):
+    cats, kinds = SHOW[show][1], TYPES[tk][1]
+    w = ["cat in (%s)" % ",".join("?" * len(cats)), "kind in (%s)" % ",".join("?" * len(kinds))]
+    args += list(cats) + list(kinds)
+    w.append("(alias_of is null)")  # an address that shares another's identical copy is listed under that one
+    if sec:
+        w.append("section=?")
+        args.append(sec)
+    if year:
+        w.append("substr(last_ok,1,4)=?")
+        args.append(year)
+    if q:
+        w.append("(path like ? escape '\\' or title like ? escape '\\')")
+        like = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        args += [like, like]
+    return " and ".join(w)
+
+
+ORDER = {"last": "last_ok desc, id", "first": "first_ok desc, id", "path": "lower(path), id", "title": "lower(coalesce(title, path)), id"}
+
+
+@app.route("/browse")
+def browse():
+    show, tk, sec, year, q, sort = filters()
+    page = max(1, min(2000, request.args.get("page", 1, type=int) or 1))
+    args = []
+    w = where_for(show, tk, sec, year, q, args)
+    total = db().execute("select count(*) from page where " + w, args).fetchone()[0]
+    rows = db().execute("select * from page where %s order by %s limit ? offset ?" % (w, ORDER[sort]), args + [PER, (page - 1) * PER]).fetchall()
+    secs = db().execute("select section, count(*) n from page where %s group by section order by n desc"
+                        % where_for(show, tk, "", year, q, a2 := []), a2).fetchall()
+    years = db().execute("select substr(last_ok,1,4) y, count(*) n from page where %s group by y order by y desc"
+                         % where_for(show, tk, sec, "", q, a3 := []), a3).fetchall()
+    return render_template("browse.html", rows=rows, total=total, page=page, per=PER, show=show, tk=tk, sec=sec, year=year, q=q, sort=sort,
+                           secs=secs, years=years, qs=lambda **kw: url_for("browse", **{**dict(show=show, type=tk, section=sec, year=year, q=q, sort=sort), **kw}))
+
+
+@app.route("/export.csv")
+def export():
+    show, tk, sec, year, q, sort = filters()
+    args = []
+    w = where_for(show, tk, sec, year, q, args).replace("(alias_of is null)", "1=1")
+
+    def gen():
+        buf = io.StringIO()
+        wr = csv.writer(buf)
+        wr.writerow(["address", "title", "kind", "section", "status", "first_working_copy", "last_working_copy_before_2025-01-20",
+                     "first_working_copy_on_or_after_2025-01-20", "last_working_copy", "working_copies_before", "working_copies_after",
+                     "first_not_found_copy_after_last_working", "on_live_site_today", "history_page", "wayback_calendar"])
+        yield buf.getvalue(); buf.seek(0); buf.truncate()
+        cur = db().execute("select * from page where %s order by path" % w, args)
+        for r in cur:
+            wr.writerow([orig_url(r), r["title"] or "", KIND_LABEL.get(r["kind"], r["kind"]), r["section"], CATS[r["cat"]][0],
+                         r["first_ok"] or "", r["last_ok_pre"] or "", r["first_ok_post"] or "", r["last_ok"] or "", r["n_ok_pre"], r["n_ok_post"],
+                         r["first_gone"] or "", "yes" if r["live"] else "no",
+                         request.host_url.rstrip("/") + url_for("history", path=r["path"].lstrip("/")), wb_calendar(r)])
+            if buf.tell() > 60000:
+                yield buf.getvalue(); buf.seek(0); buf.truncate()
+        yield buf.getvalue()
+    return Response(stream_with_context(gen()), mimetype="text/csv",
+                    headers={"Content-Disposition": "attachment; filename=usip-%s-%s.csv" % (show, tk)})
+
+
+# ---------------------------------------------------------------- search
+def fts_query(q):
+    terms = []
+    for w in re.findall(r"[\w'-]+", q, re.U)[:12]:
+        w = w.replace('"', "")
+        terms.append('"%s"*' % w if len(w) >= 3 else '"%s"' % w)
+    return " ".join(terms)
+
+
+@app.route("/search")
+def search():
+    show, tk, sec, year, q, sort = filters()
+    show = request.args.get("show", "all")
+    show = show if show in SHOW else "all"
+    page = max(1, min(100, request.args.get("page", 1, type=int) or 1))
+    rows, total, failed = [], 0, False
+    ready = bool(sdb())
+    if q and ready:
+        cats = SHOW[show][1]
+        w = ["doc match ?", "cat in (%s)" % ",".join("?" * len(cats))]
+        a = [fts_query(q)] + list(cats)
+        if sec:
+            w.append("section=?"); a.append(sec)
+        ws = " and ".join(w)
+        try:
+            total = sdb().execute("select count(*) from doc where " + ws, a).fetchone()[0]
+            rows = sdb().execute("select id, which, kind, title, cat, section, ts, path, snippet(doc, 1, char(1), char(2), ' … ', 26) s from doc "
+                                 "where %s order by bm25(doc, 8.0, 1.0) limit ? offset ?" % ws, a + [PER, (page - 1) * PER]).fetchall()
+        except sqlite3.OperationalError:
+            rows, total, failed = [], 0, True
+    snip = lambda s: Markup(str(escape(re.sub(r"\s+", " ", s))).replace("\x01", "<mark>").replace("\x02", "</mark>"))
+    return render_template("search.html", q=q, show=show, sec=sec, rows=rows, total=total, page=page, per=PER, ready=ready, failed=failed, snip=snip,
+                           secs=[r[0] for r in db().execute("select section from page group by section order by count(*) desc")]), (503 if failed else 200)
+
+
+# ---------------------------------------------------------------- one address
+def year_cells(pid):
+    rows = db().execute("select substr(ts,1,4) y, st, count(*) n from cap where id=? group by y, st", (pid,)).fetchall()
+    yrs = {}
+    for r in rows:
+        d = yrs.setdefault(r["y"], {"ok": 0, "gone": 0, "fwd": 0, "blocked": 0, "other": 0})
+        st = r["st"]
+        k = "ok" if st == 200 else "gone" if st in (404, 410) else "fwd" if st in (301, 302, 307, 308) else "blocked" if st in (401, 403, 429) else "other"
+        d[k] += r["n"]
+    if not yrs:
+        return []
+    lo, hi = min(yrs), max(max(yrs), "2026")
+    return [(str(y), yrs.get(str(y), {})) for y in range(int(lo), int(hi) + 1)]
+
+
+@app.route("/history/", defaults={"path": ""})
+@app.route("/history/<path:path>")
+def history(path):
+    row = find(path)
+    if not row:
+        # a live-only address that has no catalogue row, or something never saved
+        return render_template("missing.html", path="/" + path), 404
+    pid = row["id"]
+    versions = db().execute("""select dg, min(ts) a, max(ts) b, count(*) n from cap where id=? and st=200 group by dg order by min(ts)""", (pid,)).fetchall()
+    other = db().execute("select st, count(*) n, min(ts) a, max(ts) b from cap where id=? and st<>200 group by st order by n desc", (pid,)).fetchall()
+    same = []
+    if row["dg_pre"] and (row["n_same"] or 1) > 1:
+        same = db().execute("select path from page where dg_pre=? and id<>? order by length(path), path limit 30", (row["dg_pre"], pid)).fetchall()
+    head = row["alias_of"]
+    canon = db().execute("select path from page where id=?", (head,)).fetchone() if head else None
+    lc = None
+    try:
+        lc = db().execute("select * from lv.livecheck where path=?", (row["path"],)).fetchone()
+    except sqlite3.Error:
+        pass
+    live_read = live_info()["read"]
+    parent = row["path"].rsplit("/", 1)[0] if row["path"].count("/") > 1 else ""
+    return render_template("history.html", r=row, versions=versions, other=other, cells=year_cells(pid), same=same, canon=canon, lc=lc,
+                           live_read=live_read, orig=orig_url(row), cal=wb_calendar(row), parent=parent,
+                           can_compare=bool((row["has_pre"] and (row["has_post"] or row["has_live"])) or (row["has_post"] and row["has_live"])),
+                           copies=copy_options(row))
+
+
+def copy_rows(row):
+    """The copies we hold for an address, as {'before': (file, ts, ctype), 'after': ..., 'live': ...}."""
+    out = {}
+    pid = row["id"]
+    for which, name in (("pre", "before"), ("post", "after")):
+        r = db().execute("select * from cp.copy where id=? and which=?", (pid, which)).fetchone()
+        if r and r["status"] == "alias":
+            r = db().execute("select * from cp.copy where id=? and which=?", (r["alias_of"], which)).fetchone()
+        if r and r["status"] == "done" and r["file"]:
+            out[name] = (os.path.join(DATA, r["file"]), r["got_ts"], r["ctype"] or "")
+    try:
+        key = row["path"].lower().rstrip("/") or "/"
+        lp = db().execute("select p.* from lv.live_page p where lower(rtrim(p.path,'/')) in (?, ?) and p.status=200 order by p.last_seen desc limit 1",
+                          (key, "" if key == "/" else key)).fetchone()
+        if not lp and key == "/":
+            lp = db().execute("select p.* from lv.live_page p where p.path='/' and p.status=200 order by p.last_seen desc limit 1").fetchone()
+        if lp and lp["file"]:
+            out["live"] = (os.path.join(DATA, lp["file"]), lp["last_seen"], lp["ctype"] or "text/html")
+    except sqlite3.Error:
+        pass
+    return out
+
+
+def copy_options(row):
+    return copy_rows(row)
+
+
+# ---------------------------------------------------------------- showing a copy
+TAG = re.compile(r"<([a-zA-Z][\w:-]*)((?:\s+[^<>]*?)?)\s*(/?)>", re.S)
+ATTR = re.compile(r"""([a-zA-Z_:][\w:.-]*)(\s*=\s*)("([^"]*)"|'([^']*)'|[^\s"'>]+)""", re.S)
+CSSURL = re.compile(r"""url\(\s*(["']?)([^"')]+)\1\s*\)""", re.I)
+SKIP = ("#", "mailto:", "tel:", "javascript:", "data:", "sms:")
+SUBRES = {"img": "im_", "source": "im_", "video": "im_", "audio": "id_", "embed": "id_", "track": "id_", "input": "im_"}
+
+
+def decode(b, ctype=""):
+    m = re.search(r"charset=([\w-]+)", ctype or "", re.I) or re.search(rb'<meta[^>]+charset=["\']?([\w-]+)', b[:3000], re.I)
+    enc = m.group(1) if m else "utf-8"
+    if isinstance(enc, bytes):
+        enc = enc.decode("ascii", "ignore")
+    try:
+        return b.decode(enc, "replace")
+    except LookupError:
+        return b.decode("utf-8", "replace")
+
+
+def make_rewriter(row, ts, v):
+    page_url = orig_url(row)
+    vq = "" if v == "before" else "v=" + v
+
+    def nav(u):
+        u = u.strip()
+        if not u or u.startswith(SKIP):
+            return u
+        absu = urllib.parse.urljoin(page_url, u)
+        s = urllib.parse.urlsplit(absu)
+        h = (s.hostname or "").lower()
+        if h in (HOST, "usip.org"):
+            if s.query:
+                return "%s%s/%s" % (WB, ts, absu)  # an address with ? parameters: we hold no copy, the Wayback Machine may
+            out = request.script_root + "/view" + (s.path or "/")
+            q = [x for x in (vq, "t=" + ts if v != "live" else "") if x]
+            if q:
+                out += "?" + "&".join(q)
+            if s.fragment:
+                out += "#" + s.fragment
+            return out
+        return absu
+
+    def sub(u, flavor):
+        u = u.strip()
+        if not u or u.startswith(SKIP):
+            return u
+        absu = urllib.parse.urljoin(page_url, u)
+        s = urllib.parse.urlsplit(absu)
+        h = (s.hostname or "").lower()
+        if v == "live":
+            if h in (HOST, "usip.org"):
+                if live_asset_exists(s.path):
+                    return request.script_root + "/live-asset" + s.path
+                return absu
+            return absu
+        return "%s%s%s/%s" % (WB, ts, flavor, absu)
+
+    def css_urls(txt, base_flavor="im_"):
+        return CSSURL.sub(lambda m: "url(" + m.group(1) + sub(m.group(2), base_flavor) + m.group(1) + ")", txt)
+
+    def tag(m):
+        name, attrs, close = m.group(1).lower(), m.group(2), m.group(3)
+        if name in ("base",):
+            return ""
+        if name == "meta" and re.search(r'http-equiv\s*=\s*["\']?refresh', attrs, re.I):
+            return ""
+        if name == "script":
+            if re.search(r'type\s*=\s*["\']application/(ld\+)?json', attrs, re.I):
+                return m.group(0)
+            return "<script type=\"text/plain\" data-removed=\"1\"%s>" % ""
+        rel = ""
+        if name == "link":
+            rm = re.search(r'rel\s*=\s*["\']?([^"\'>]+)', attrs, re.I)
+            rel = rm.group(1).lower() if rm else ""
+
+        def one(am):
+            k, eq, raw = am.group(1), am.group(2), am.group(3)
+            val = am.group(4) if am.group(4) is not None else am.group(5) if am.group(5) is not None else raw
+            kl = k.lower()
+            if kl in ("integrity", "crossorigin", "nonce"):
+                return ""
+            if kl in ("onload", "onclick", "onerror"):
+                return ""
+            if kl == "style":
+                return "%s%s\"%s\"" % (k, eq, css_urls(val).replace('"', "&quot;"))
+            if kl in ("href", "src", "action", "poster", "data-src", "data") and val:
+                if name in ("a", "area"):
+                    new = nav(val) if kl == "href" else val
+                elif name == "link":
+                    if "stylesheet" in rel:
+                        new = sub(val, "cs_")
+                    elif any(x in rel for x in ("icon", "preload", "image_src", "apple-touch")):
+                        new = sub(val, "im_")
+                    else:
+                        new = nav(val) if kl == "href" and not rel.startswith(("canonical", "alternate", "shortlink", "next", "prev")) else val
+                        if rel.startswith(("canonical", "shortlink")):
+                            return ""
+                elif name == "form":
+                    new = "#"
+                elif name in ("iframe", "frame"):
+                    new = val
+                elif name == "script":
+                    return ""
+                else:
+                    new = sub(val, SUBRES.get(name, "id_"))
+                return "%s%s\"%s\"" % (k, eq, htmlmod.escape(htmlmod.unescape(new), quote=True))
+            if kl in ("srcset", "data-srcset") and val:
+                parts = []
+                for p in val.split(","):
+                    p = p.strip().split()
+                    if p:
+                        parts.append(" ".join([sub(p[0], "im_")] + p[1:]))
+                return "%s%s\"%s\"" % (k, eq, ", ".join(parts))
+            return am.group(0)
+        new_attrs = ATTR.sub(one, attrs)
+        if name == "img" and re.search(r'\bdata-src\s*=', new_attrs, re.I):
+            ds = re.search(r'data-src\s*=\s*"([^"]*)"', new_attrs)
+            if ds and not re.search(r'\ssrc\s*=\s*"(?!data:)[^"]+"', " " + new_attrs):
+                new_attrs = re.sub(r'\ssrc\s*=\s*"[^"]*"', "", new_attrs) + ' src="%s"' % ds.group(1)
+        return "<%s%s%s>" % (m.group(1), new_attrs, (" /" if close else ""))
+
+    def rewrite(s):
+        s = re.sub(r"(?is)<script\b[^>]*>.*?</script>", lambda m: m.group(0) if re.search(r'type\s*=\s*["\']application/(ld\+)?json', m.group(0)[:200], re.I) else "", s)
+        s = re.sub(r"(?is)<style\b([^>]*)>(.*?)</style>", lambda m: "<style%s>%s</style>" % (m.group(1), css_urls(m.group(2), "im_")), s)
+        s = re.sub(r"(?is)<noscript\b[^>]*>(.*?)</noscript>", "", s)
+        return TAG.sub(tag, s)
+    return rewrite
+
+
+def live_asset_exists(p):
+    try:
+        return bool(db().execute("select 1 from lv.live_asset where path=? and status=200", (p,)).fetchone())
+    except sqlite3.Error:
+        return False
+
+
+BAR_CSS = """#usip-bar,#usip-bar *{all:revert;box-sizing:border-box}
+#usip-bar{display:block!important;position:relative;z-index:2147483000;background:#14233a!important;color:#fff!important;font:14px/1.45 -apple-system,Segoe UI,Helvetica,Arial,sans-serif!important;padding:8px 14px!important;border-bottom:3px solid #c9a227!important;text-align:left!important}
+#usip-bar a{color:#fff!important;text-decoration:underline!important;font:inherit!important}
+#usip-bar a:focus,#usip-bar a:hover{background:#fff!important;color:#14233a!important;outline:2px solid #c9a227!important}
+#usip-bar .b{display:inline-block!important;padding:1px 9px!important;border-radius:11px!important;font-weight:700!important;font-size:12.5px!important;color:#14233a!important;background:#e6eef7!important;margin-right:6px!important}
+#usip-bar .gone .b,#usip-bar .b.gone{background:#ffd9d2!important}#usip-bar .b.kept{background:#cfeee0!important}#usip-bar .b.added,#usip-bar .b.addedgone{background:#d8e6ff!important}#usip-bar .b.unknown{background:#fbe9b7!important}#usip-bar .b.earlier{background:#e4dede!important}
+#usip-bar strong{font-weight:700!important}#usip-bar .row{display:block!important;margin:2px 0!important}#usip-bar .off{opacity:.65!important}
+#usip-bar .on{background:#fff!important;color:#14233a!important;border-radius:4px!important;padding:0 6px!important;font-weight:700!important}"""
+
+
+def bar_html(row, v, ts, copies, note=""):
+    cat = row["cat"]
+    short, cls, long = CATS[cat]
+    parts = []
+    for name, label in (("before", "Before Jan 20, 2025"), ("after", "After Jan 20, 2025"), ("live", "Live site now")):
+        if name in copies:
+            when = fmt_ts(copies[name][1])
+            href = url_for("view", path=row["path"].lstrip("/"), v=name)
+            if name == v:
+                parts.append('<span class="on">%s · %s</span>' % (escape(label), escape(when)))
+            else:
+                parts.append('<a href="%s">%s · %s</a>' % (escape(href), escape(label), escape(when)))
+        else:
+            parts.append('<span class="off">%s · no copy</span>' % escape(label))
+    sw = " &nbsp;|&nbsp; ".join(parts)
+    what = {"before": "the Wayback Machine's copy saved", "after": "the Wayback Machine's copy saved", "live": "the live site, read"}[v]
+    h = ('<div id="usip-bar"><style>%s</style>'
+         '<span class="row"><strong>USIP.org, Rebuilt</strong> · <span class="b %s">%s</span> This is %s %s. '
+         '<a href="%s">Full history of this address</a> · <a href="%s">Browse</a> · <a href="%s">Search</a> · <a href="%s">Wayback Machine</a></span>'
+         '<span class="row">Show: %s</span>%s</div>') % (
+        BAR_CSS, cls, escape(short), what, escape(fmt_long(ts)), escape(url_for("history", path=row["path"].lstrip("/"))),
+        escape(url_for("browse")), escape(url_for("search")), escape(wb_calendar(row)), sw,
+        ('<span class="row">%s</span>' % escape(note)) if note else "")
+    return h
+
+
+@app.route("/view/<path:path>")
+def view(path):
+    return serve(path)
+
+
+@app.route("/view/", defaults={"path": ""})
+def view_root(path):
+    return serve("")
+
+
+def serve(path):
+    v = request.args.get("v", "")
+    v = v if v in ("before", "after", "live") else ""
+    t = request.args.get("t", "")
+    row = find(path)
+    if not row:
+        return to_wayback(path, t)
+    copies = copy_rows(row)
+    note = ""
+    if not v:
+        v = "before" if "before" in copies else "after" if "after" in copies else "live" if "live" in copies else ""
+    elif v not in copies:
+        fallback = "before" if "before" in copies else "after" if "after" in copies else "live" if "live" in copies else ""
+        if fallback:
+            note = "There is no %s copy of this address, so this is the %s copy." % ({"before": "pre-Jan 20", "after": "post-Jan 20", "live": "live"}[v], {"before": "pre-Jan 20", "after": "post-Jan 20", "live": "live"}[fallback])
+            v = fallback
+        else:
+            v = ""
+    if not v:
+        return to_wayback(path, t, row)
+    file, ts, ctype = copies[v]
+    if row["kind"] == "page" or ctype.lower().startswith("text/html"):
+        b = open(file, "rb").read()
+        s = decode(b, ctype)
+        s = make_rewriter(row, ts, v)(s)
+        bar = bar_html(row, v, ts, copies, note)
+        s, n = re.subn(r"(<body[^>]*>)", lambda m: m.group(1) + bar, s, count=1, flags=re.I)
+        if not n:
+            s = bar + s
+        r = Response(s, mimetype="text/html")
+        r.headers["Cache-Control"] = "public, max-age=600"
+        return r
+    name = urllib.parse.unquote(row["path"].rsplit("/", 1)[-1]) or None
+    ext = file.rsplit(".", 1)[-1].lower()
+    ct = {"pdf": "application/pdf", "css": "text/css", "svg": "image/svg+xml"}.get(ext, (ctype or "").split(";")[0] or None)
+    return send_file(file, mimetype=ct, max_age=86400 * 7, download_name=name, as_attachment=False)
+
+
+def to_wayback(path, t, row=None):
+    """No copy of ours: hand over to the Wayback Machine's own copy, near the date of the page that linked here."""
+    p = "/" + path.lstrip("/")
+    q = request.query_string.decode("latin-1")
+    q = re.sub(r"(?:^|&)(?:v|t)=[^&]*", "", q).lstrip("&")
+    target = "https://%s%s%s" % (HOST, urllib.parse.quote(urllib.parse.unquote(p), safe=PATH_SAFE + "%"), ("?" + q) if q else "")
+    ts = t if re.fullmatch(r"\d{8,14}", t or "") else (row["last_ok_pre"] if row and row["last_ok_pre"] else row["last_ok"] if row else "2025")
+    return redirect("%s%s/%s" % (WB, ts, target), 302)
+
+
+@app.route("/live-asset/<path:p>")
+def live_asset(p):
+    r = db().execute("select * from lv.live_asset where path=? and status=200", ("/" + p,)).fetchone()
+    if not r or not r["file"]:
+        abort(404)
+    return send_file(os.path.join(DATA, r["file"]), mimetype=(r["ctype"] or "").split(";")[0] or None, max_age=86400)
+
+
+# ---------------------------------------------------------------- compare two copies
+def text_of(file, ctype):
+    if file.endswith(".pdf"):
+        return "", ""
+    return textlib.page_text(open(file, "rb").read())
+
+
+@app.route("/compare/<path:path>")
+def compare(path):
+    row = find(path)
+    if not row:
+        abort(404)
+    copies = copy_rows(row)
+    order = [k for k in ("before", "after", "live") if k in copies]
+    a = request.args.get("a", order[0] if order else "")
+    b = request.args.get("b", order[1] if len(order) > 1 else "")
+    if a not in copies or b not in copies or a == b or row["kind"] != "page":
+        return render_template("compare.html", r=row, copies=copies, a=a, b=b, diff=None, ta="", tb=""), 200
+    ta, xa = text_of(copies[a][0], copies[a][2])
+    tb, xb = text_of(copies[b][0], copies[b][2])
+    wa, wb = re.findall(r"\S+|\n", xa[:80000]), re.findall(r"\S+|\n", xb[:80000])
+    sm = difflib.SequenceMatcher(None, wa, wb, autojunk=False)
+    out, added, removed = [], 0, 0
+    for op, i1, i2, j1, j2 in sm.get_opcodes():
+        if op == "equal":
+            seg = " ".join(wa[i1:i2])
+            if len(wa[i1:i2]) > 60:
+                seg = " ".join(wa[i1:i1 + 25]) + " [… unchanged …] " + " ".join(wa[i2 - 25:i2])
+            out.append(escape(seg))
+        else:
+            if i2 > i1:
+                removed += i2 - i1
+                out.append(Markup("<del>%s</del>") % " ".join(wa[i1:i2]))
+            if j2 > j1:
+                added += j2 - j1
+                out.append(Markup("<ins>%s</ins>") % " ".join(wb[j1:j2]))
+    diff = Markup(" ".join(str(x) for x in out).replace("\n", "<br>"))
+    return render_template("compare.html", r=row, copies=copies, a=a, b=b, diff=diff, ta=ta, tb=tb, added=added, removed=removed, same=(added + removed == 0))
+
+
+# ---------------------------------------------------------------- the site as a folder tree
+@app.route("/tree/", defaults={"path": ""})
+@app.route("/tree/<path:path>")
+def tree(path):
+    prefix = "/" + path.strip("/") + ("/" if path.strip("/") else "")
+    show, tk, sec, year, q, sort = filters()
+    kinds = TYPES[tk][1]
+    cats = SHOW[show][1]
+    kq, cq = ",".join("?" * len(kinds)), ",".join("?" * len(cats))
+    lo, hi = prefix, prefix + "\U0010ffff"
+    rows = db().execute("""select path, cat, kind, title, last_ok, id, alias_of from page where path >= ? and path < ? and kind in (%s) and cat in (%s)
+                           and (alias_of is null)""" % (kq, cq), [lo, hi] + list(kinds) + list(cats)).fetchall()
+    folders, files = {}, []
+    for r in rows:
+        rest = r["path"][len(prefix):]
+        if "/" in rest.strip("/") and rest.strip("/") != rest.rstrip("/").split("/")[0] or ("/" in rest and not rest.endswith("/")):
+            seg = rest.split("/", 1)[0]
+            f = folders.setdefault(seg, {"n": 0, "cats": {}})
+            f["n"] += 1
+            f["cats"][r["cat"]] = f["cats"].get(r["cat"], 0) + 1
+        else:
+            files.append(r)
+    if not rows and path:
+        # maybe an address with no children
+        pass
+    files.sort(key=lambda r: r["path"].lower())
+    folders = sorted(folders.items(), key=lambda kv: (-kv[1]["n"], kv[0].lower()))
+    crumbs = [("Site", url_for("tree"))]
+    acc = ""
+    for seg in [s for s in path.strip("/").split("/") if s]:
+        acc += seg + "/"
+        crumbs.append((urllib.parse.unquote(seg), url_for("tree", path=acc)))
+    return render_template("tree.html", prefix=prefix, folders=folders[:400], nfold=len(folders), files=files[:400], nfiles=len(files), crumbs=crumbs,
+                           show=show, tk=tk, here=db().execute("select * from page where urlkey=?", (key_of(prefix.rstrip("/") or "/"),)).fetchone())
+
+
+# ---------------------------------------------------------------- about, sitemap
+@app.route("/about")
+def about():
+    cs = counts()
+    meta = {r[0]: r[1] for r in db().execute("select k, v from meta")} if True else {}
+    return render_template("about.html", cs=cs, lv=live_info(), meta=meta)
+
+
+@app.route("/sitemap.xml")
+def sitemap():
+    base = request.host_url.rstrip("/") + request.script_root
+    n = db().execute("select count(*) from page where kind='page' and alias_of is null").fetchone()[0]
+    parts = ["%s/sitemap-main.xml" % base] + ["%s/sitemap-%d.xml" % (base, i) for i in range(1, n // 40000 + 2)]
+    x = '<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n%s</sitemapindex>\n' % "".join("<sitemap><loc>%s</loc></sitemap>\n" % p for p in parts)
+    return Response(x, mimetype="application/xml")
+
+
+@app.route("/sitemap-main.xml")
+def sitemap_main():
+    base = request.host_url.rstrip("/") + request.script_root
+    urls = [base + "/", base + "/about"] + [base + url_for("browse", show=s) for s in SHOW] + [base + url_for("tree")]
+    return Response('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n%s</urlset>\n' % "".join("<url><loc>%s</loc></url>\n" % escape(u) for u in urls), mimetype="application/xml")
+
+
+@app.route("/sitemap-<int:n>.xml")
+def sitemap_n(n):
+    base = request.host_url.rstrip("/") + request.script_root
+    rows = db().execute("select path from page where kind='page' and alias_of is null order by id limit 40000 offset ?", ((n - 1) * 40000,)).fetchall()
+    return Response('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n%s</urlset>\n' % "".join(
+        "<url><loc>%s</loc></url>\n" % escape(base + url_for("history", path=r[0].lstrip("/"))) for r in rows), mimetype="application/xml")
+
+
+@app.errorhandler(404)
+def nf(e):
+    return render_template("404.html"), 404

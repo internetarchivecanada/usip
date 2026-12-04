@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}No record of {{ path }} · USIP.org, Rebuilt{% endblock %}
+{% block main %}<h1>No working copy recorded</h1>
+<p>The Wayback Machine's index has no saved copy of <code>{{ path|unq }}</code> that loaded normally. It may have been saved only as “not found” or as a forward, or never saved.</p>
+<p><a href="https://web.archive.org/web/*/https://www.usip.org{{ path }}">Look it up in the Wayback Machine</a> · <a href="{{ url_for('search') }}">Search</a> · <a href="{{ url_for('tree') }}">Folder tree</a></p>{% endblock %}

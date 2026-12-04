@@ -1,0 +1,48 @@
+# USIP.org, Rebuilt
+
+www.usip.org (the United States Institute of Peace) rebuilt from the Wayback Machine's saved copies and the live web, so that
+anyone can tell what was online before January 20, 2025, what has gone since, what has been added, and what was ever there.
+Live at https://wayback-labs.sf.archive.org/usip/ (a Wayback Machine Labs tile).
+
+## How it was built
+
+- **Source of the data.** The Wayback Machine's capture index for the host (`cdx/search/cdx?url=www.usip.org&matchType=host`, about
+  9 million rows read on 3 December 2026) and the copies it saved (`web/<timestamp>id_/<address>`); the live site's own sitemap and
+  WordPress listing, each page and its files; and a small random sample of old addresses requested gently, plus every PDF and
+  document address (the live site forwards those quickly), to see what the live site says today.
+- **Groups.** Each address (no `?` parameters) with at least one working (200) copy is in one of six groups, decided only from the
+  saved copies and the live reading: `kept`, `gone_after`, `gone_unknown`, `gone_before`, `new_live`, `new_gone`
+  (see `tools/catalogue.py` and `tools/live.py apply`, and the site's About page for the wording).
+- **Code.** Python 3.12. `tools/` builds the data; `app/` is a Flask application (SQLite, waitress) served under `/usip/`.
+  Made by Claude (Anthropic) in Claude Code at the direction of Mark Graham, Internet Archive.
+
+Pipeline, in order (data folder is `$USIP_DATA`, `/Volumes/8tb-ext/data/usip` on the studio):
+
+```sh
+python tools/cdx_pull.py "url=www.usip.org&matchType=host" $USIP_DATA/inventory/cdx-www 3   # the capture index, resumable
+python tools/inventory.py $USIP_DATA/inventory/cdx-www $USIP_DATA/inventory/inv.db           # every capture, per address
+python tools/catalogue.py $USIP_DATA/inventory/inv.db $USIP_DATA/usip.db                      # one row per address + its captures
+python tools/live.py crawl      # the live site's list and pages (run nightly by tools/nightly.sh)
+python tools/live.py files      # HEAD request for every PDF/document address, about 3 a second
+python tools/live.py sample     # 447 old addresses requested one at a time (the live site is slow to say "not found")
+python tools/live.py apply      # live reading into the catalogue (page.live, page.cat)
+python tools/copy.py seed && python tools/copy.py run    # newest working copy before and on/after Jan 20, 2025 (resumable)
+python tools/sync.py            # titles and "copy held" flags into the catalogue
+python tools/index.py run       # full-text index (search.db), pages and PDFs
+```
+
+Re-running `catalogue.py` starts the catalogue over; run `live.py apply` and `sync.py` after it.
+A copy is rejected unless it looks whole: a page must end with a closing tag, not be cut at 1 MiB and not be a bot-check page; a PDF
+must end with `%%EOF`. Then the next newest working capture of the same address is tried.
+
+## How to use it
+
+Run the site on your own Mac with a data folder:
+
+```sh
+python -m venv venv && venv/bin/pip install -r requirements.txt
+USIP_DATA=/path/to/data venv/bin/python -m flask --app app/app.py run
+```
+
+Deploying on the studio: `ssh <studio> sudo /opt/services/_scripts/deploy-tile plan usip --expect <sha>`, then `deploy`
+(see the waybacklabs repository, DEPLOY.md). `launchd*.plist` are installed with `service enable usip` and by hand for the jobs.

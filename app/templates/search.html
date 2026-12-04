@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{% if q %}{{ q }} · {% endif %}Search · USIP.org, Rebuilt{% endblock %}
+{% block main %}
+<h1>Search the saved pages</h1>
+<p class="muted">Full text of the pages and PDFs we hold copies of. Copies are still being made; the Home page shows how much is listed.</p>
+<form class="filters" method="get" action="{{ url_for('search') }}" role="search">
+  <div><label for="s-q">Words</label><input id="s-q" type="search" name="q" value="{{ q }}" style="min-width:18rem"></div>
+  <div><label for="s-w">Which pages</label><select id="s-w" name="show">{% for k, v in SHOW.items() %}<option value="{{ k }}"{% if k == show %} selected{% endif %}>{{ v[0] }}</option>{% endfor %}</select></div>
+  <div><label for="s-s">Part of the site</label><select id="s-s" name="section"><option value="">All parts</option>{% for s in secs %}<option{% if s == sec %} selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
+  <div><button type="submit">Search</button></div>
+</form>
+{% if failed %}<p class="note">The search could not be run just now. Please try again in a minute.</p>
+{% elif not ready %}<p class="note">The search index is not ready yet.</p>
+{% elif q %}<p><strong>{{ total|n }}</strong> result{{ '' if total == 1 else 's' }} for “{{ q }}”.</p>{% endif %}
+<ol class="results">
+{% for r in rows %}<li>
+  <span class="badge {{ CATS[r.cat][1] }}">{{ CATS[r.cat][0] }}</span> <span class="small muted">{{ KIND_LABEL.get(r.kind, r.kind) }} · {{ r.section }} · copy from {{ r.ts|d }}</span>
+  <div class="t"><a href="{{ url_for('view', path=r.path.lstrip('/'), v=r.which) }}">{{ r.title or (r.path|unq) }}</a></div>
+  <div class="meta">{{ r.path|unq }} · <a href="{{ url_for('history', path=r.path.lstrip('/')) }}">History</a></div>
+  <p class="snip">{{ snip(r.s) }}</p>
+</li>{% endfor %}
+</ol>
+{% if total > per %}<nav class="pager" aria-label="Pages of results">
+  {% if page > 1 %}<a class="btn sec" href="{{ url_for('search', q=q, show=show, section=sec, page=page-1) }}">Previous</a>{% endif %}
+  <span>Page {{ page }} of {{ ((total + per - 1) // per)|n }}</span>
+  {% if page * per < total %}<a class="btn sec" href="{{ url_for('search', q=q, show=show, section=sec, page=page+1) }}">Next</a>{% endif %}
+</nav>{% endif %}
+{% endblock %}

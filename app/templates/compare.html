@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Compare copies of {{ (r.title|nt) or (r.path|unq) }} · USIP.org, Rebuilt{% endblock %}
+{% block main %}
+<p class="small"><a href="{{ url_for('history', path=r.path.lstrip('/')) }}">‹ History of this address</a></p>
+<h1>Compare copies</h1>
+<p class="muted" style="overflow-wrap:anywhere">{{ r.path|unq }}</p>
+{% set names = {'before':'The last copy before Jan 20, 2025','after':'The newest copy after Jan 20, 2025','live':'The live site'} %}
+{% if copies|length < 2 %}<p class="note">There are not two copies of this address to compare yet.</p>
+{% else %}
+<form class="filters" method="get"><div><label for="c-a">From</label><select id="c-a" name="a">{% for k in copies %}<option value="{{ k }}"{% if k == a %} selected{% endif %}>{{ names[k] }} ({{ copies[k][1]|d }})</option>{% endfor %}</select></div>
+<div><label for="c-b">To</label><select id="c-b" name="b">{% for k in copies %}<option value="{{ k }}"{% if k == b %} selected{% endif %}>{{ names[k] }} ({{ copies[k][1]|d }})</option>{% endfor %}</select></div><div><button>Compare</button></div></form>
+{% if diff is none %}<p class="note">Choose two different copies. Only web pages can be compared.</p>
+{% else %}
+<p>Titles: “{{ ta }}” → “{{ tb }}”. {% if same %}<strong>The text is identical.</strong>{% else %}<ins>{{ added|n }} words added</ins> and <del>{{ removed|n }} words removed</del>. Menus, headers and footers are left out.{% endif %}</p>
+<div class="diff">{{ diff }}</div>
+{% endif %}{% endif %}
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Browse: {{ SHOW[show][0] }} · USIP.org, Rebuilt{% endblock %}
+{% block main %}
+<h1>Browse</h1>
+<ul class="pills" aria-label="Which addresses">
+{% for k, v in SHOW.items() %}<li><a href="{{ qs(show=k, page=None, section='', year='') }}"{% if k == show %} aria-current="page"{% endif %}>{{ v[0] }} <span class="small">({{ total_for(tk, k)|n }})</span></a></li>{% endfor %}
+</ul>
+<form class="filters" method="get" action="{{ url_for('browse') }}">
+  <input type="hidden" name="show" value="{{ show }}">
+  <div><label for="f-q">Words in the address or title</label><input id="f-q" type="search" name="q" value="{{ q }}"></div>
+  <div><label for="f-t">Kind</label><select id="f-t" name="type">{% for k, v in TYPES.items() %}<option value="{{ k }}"{% if k == tk %} selected{% endif %}>{{ v[0] }}</option>{% endfor %}</select></div>
+  <div><label for="f-s">Part of the site</label><select id="f-s" name="section"><option value="">All parts</option>{% for s in secs %}<option value="{{ s.section }}"{% if s.section == sec %} selected{% endif %}>{{ s.section }} ({{ s.n|n }})</option>{% endfor %}</select></div>
+  <div><label for="f-y">Year of last working copy</label><select id="f-y" name="year"><option value="">Any year</option>{% for y in years %}{% if y.y %}<option value="{{ y.y }}"{% if y.y == year %} selected{% endif %}>{{ y.y }} ({{ y.n|n }})</option>{% endif %}{% endfor %}</select></div>
+  <div><label for="f-o">Order</label><select id="f-o" name="sort">
+    <option value="last"{% if sort=='last' %} selected{% endif %}>Newest last working copy first</option>
+    <option value="first"{% if sort=='first' %} selected{% endif %}>Newest first working copy first</option>
+    <option value="path"{% if sort=='path' %} selected{% endif %}>Address, A to Z</option>
+    <option value="title"{% if sort=='title' %} selected{% endif %}>Title, A to Z</option></select></div>
+  <div><button type="submit">Show</button></div>
+</form>
+<p><strong>{{ total|n }}</strong> {{ SHOW[show][0]|lower }}{% if sec %} in “{{ sec }}”{% endif %}{% if year %}, last working copy in {{ year }}{% endif %}.
+ <a href="{{ url_for('export', show=show, type=tk, section=sec, year=year, q=q) }}">Download this list (CSV)</a>
+ <span class="small muted">· Addresses that served an identical copy are listed under one address; the download lists every address.</span></p>
+{% if not total %}<p class="note">Nothing matches. Try “Everything ever online” or fewer filters.</p>{% endif %}
+<ol class="results">
+{% for r in rows %}<li>
+  <span class="badge {{ CATS[r.cat][1] }}">{{ CATS[r.cat][0] }}</span> <span class="small muted">{{ KIND_LABEL[r.kind] }} · {{ r.section }}</span>
+  <div class="t"><a href="{{ url_for('view', path=r.path.lstrip('/')) }}">{{ (r.title|nt) or (r.path|unq) }}</a></div>
+  <div class="meta">{{ r.path|unq }}</div>
+  <div class="meta">
+    {% if r.first_ok %}First working copy {{ r.first_ok|d }}{% endif %}{% if r.last_ok_pre %} · last before Jan 20, 2025: {{ r.last_ok_pre|d }}{% endif %}{% if r.last_ok_post %} · last on or after: {{ r.last_ok_post|d }}{% endif %}
+    {% if r.n_same and r.n_same > 1 %} · {{ r.n_same - 1 }} other address{{ '' if r.n_same == 2 else 'es' }} served the identical copy{% endif %}
+    · <a href="{{ url_for('history', path=r.path.lstrip('/')) }}">History</a>
+  </div>
+</li>{% endfor %}
+</ol>
+{% if total > per %}
+<nav class="pager" aria-label="Pages of results">
+  {% if page > 1 %}<a class="btn sec" href="{{ qs(page=page-1) }}">Previous</a>{% endif %}
+  <span>Page {{ page }} of {{ ((total + per - 1) // per)|n }}</span>
+  {% if page * per < total %}<a class="btn sec" href="{{ qs(page=page+1) }}">Next</a>{% endif %}
+</nav>{% endif %}
+{% endblock %}
