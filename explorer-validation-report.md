@@ -1,6 +1,6 @@
 # Explorer validation report: USIP.org, Rebuilt
 
-Live: https://wayback-labs.sf.archive.org/usip/ · Repository: internetarchivecanada/usip · Commit 2452530 · 2026-12-04
+Live: https://wayback-labs.sf.archive.org/usip/ · Repository: internetarchivecanada/usip · Commit 6232d1f · 2026-12-04
 Pages: explorer home, /site/, /site/about, /site/experts (the deliberate 404 notice page was tested by hand).
 
 | Category | Must fix | Issues filed |
