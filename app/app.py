@@ -620,6 +620,15 @@ BAR_CSS = """#usip-bar,#usip-bar *{all:revert;box-sizing:border-box}
 #usip-bar .on{background:#fff!important;color:#14233a!important;border-radius:4px!important;padding:0 6px!important;font-weight:700!important}"""
 
 
+def today_phrase(row, copies):
+    """What is true of this address now, in plain words, apart from which copy is on screen."""
+    on = row["cat"] in ("kept", "new_live")
+    txt = "on the live site" if on else "not on the live site"
+    if "live" in copies:
+        txt += ", checked " + fmt_ts(copies["live"][1], False)
+    return txt
+
+
 def bar_html(row, v, ts, copies, note=""):
     cat = row["cat"]
     short, cls, long = CATS[cat]
@@ -641,7 +650,7 @@ def bar_html(row, v, ts, copies, note=""):
          '<a href="%s">Full history of this address</a> · <a href="%s">Browse</a> · <a href="%s">Search</a> · <a href="%s">Wayback Machine</a></span>'
          '<span class="row">Show: %s</span>%s'
          '<span class="row small">Made by Claude, an AI model made by Anthropic, working in Claude Code at the direction of Mark Graham (Internet Archive).</span></div>') % (
-        BAR_CSS, cls, escape("Status: " + short.replace("live site today", "live site")), what, escape(fmt_long(ts)), escape(url_for("history", path=row["path"].lstrip("/"))),
+        BAR_CSS, cls, escape("This address today: " + today_phrase(row, copies)), what, escape(fmt_long(ts)), escape(url_for("history", path=row["path"].lstrip("/"))),
         escape(url_for("browse")), escape(url_for("search")), escape(wb_calendar(row)), sw,
         ('<span class="row">%s</span>' % escape(note)) if note else "")
     return h
@@ -750,6 +759,7 @@ body :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outlin
 #usip-site-bar .sw a{color:#0b4aa2!important;text-decoration:underline!important;font:inherit!important}
 #usip-site-bar .sw a:hover{background:#14233a!important;color:#fff!important}
 #usip-site-bar .sw .on{display:inline!important;background:#14233a!important;color:#fff!important;border-radius:4px!important;padding:2px 8px!important;font-weight:700!important}
+#usip-site-bar .sw .today{margin-left:auto!important;color:#14233a!important}#usip-site-bar .sw .today .b{margin-left:2px!important}
 #usip-site-bar .sw .off{color:#4f5a68!important}
 @media (max-width:520px){#usip-site-bar summary{padding:6px 10px!important}#usip-site-bar .b{margin-left:0!important;white-space:normal!important}#usip-site-bar .t{min-width:0!important}}"""
 
@@ -761,10 +771,8 @@ def site_bar(row, v, ts, copies, note=""):
     if v == "live":
         what = "You are viewing our saved read of the live site’s version of this page, from <time datetime=\"%s\">%s</time>" % (iso, escape(fmt_ts(ts, False)))
     else:
-        what = "You are viewing an archived version of this page from <time datetime=\"%s\">%s</time>" % (iso, escape(fmt_long(ts)))
-    status = "Status: " + short.replace("live site today", "live site")
-    if "live" in copies:
-        status += " · checked " + fmt_ts(copies["live"][1], False)
+        what = "You are viewing the Wayback Machine’s copy %s, saved <time datetime=\"%s\">%s</time>" % (ERA_NOTE[v], iso, escape(fmt_long(ts)))
+    today = today_phrase(row, copies)
     sw = []
     for name in ("before", "after", "live"):
         if name in copies:
@@ -780,24 +788,24 @@ def site_bar(row, v, ts, copies, note=""):
     orig = orig_url(row)
     path = row["path"].lstrip("/")
     return ('<div id="usip-site-bar" role="region" aria-label="About this archived copy"><style>%s</style>'
-            '<details><summary><img src="%s" alt="Internet Archive" width="26" height="26"><span class="t">%s <span class="b %s">%s</span></span><span class="chev" aria-hidden="true"></span></summary>'
+            '<details><summary><img src="%s" alt="Internet Archive" width="26" height="26"><span class="t">%s</span><span class="chev" aria-hidden="true"></span></summary>'
             '<div class="panel">'
             '<div><p class="h">USIP.org, Rebuilt</p><p>This is a rebuilt copy of www.usip.org. Pages are the Wayback Machine’s saved copies, shown as saved; only the links are changed, so that you stay inside this copy. Scripts from the old site are not run, so some interactive parts may not work.</p>'
             '<p><a href="%s">About this copy</a> · <a href="https://archive.org/">Internet Archive</a></p></div>'
             '<div><p class="h">About the copies</p><p>“Before” and “After” are the Wayback Machine’s saved copies, from the date shown. “Live site, as last read” is our own saved read of usip.org on that date, not the live web. To see the live web itself, use “The address on the live site”.</p>%s</div>'
-            '<div><p class="h">More about this address</p><ul>'
+            '<div><p class="h">More about this address</p><p>%s</p><ul>'
             '<li><a href="%s">Full history of this address</a></li><li><a href="%s">All its copies in the Wayback Machine</a></li><li><a href="%s">The address on the live site (leaves this copy)</a></li></ul></div>'
             '<div><p class="h">USIP.org, Rebuilt explorer</p><ul>'
             '<li><a href="%s/">Home: before, gone since, added since</a></li><li><a href="%s">Browse the lists</a></li><li><a href="%s">Search the saved pages</a></li></ul></div>'
             '<p class="fine">Made by Claude, an AI model made by Anthropic, working in Claude Code at the direction of Mark Graham (Internet Archive). Not an official United States Institute of Peace website.</p>'
             '</div></details>'
-            '<nav class="sw" aria-label="Copies of this page"><span class="lbl">See this page as:</span><ul>%s</ul></nav>%s</div>') % (
-        SITE_BAR_CSS, escape(root + "/static/internet-archive.png"), what, cls, escape(status),
+            '<nav class="sw" aria-label="Copies of this page"><span class="lbl">See this page as:</span><ul>%s</ul><span class="today">This address today: <span class="b %s">%s</span></span></nav>%s</div>') % (
+        SITE_BAR_CSS, escape(root + "/static/internet-archive.png"), what,
         escape(url_for("about")),
         ('<p><a href="%s">Compare these copies</a></p>' % escape(url_for("compare", path=path))) if can_cmp else "",
-        escape(url_for("history", path=path)), escape(wb_calendar(row)), escape(orig),
+        escape(_long), escape(url_for("history", path=path)), escape(wb_calendar(row)), escape(orig),
         escape(root), escape(url_for("browse")), escape(url_for("search")),
-        switcher,
+        switcher, cls, escape(today),
         ('<p class="note" role="status">%s</p>' % escape(note)) if note else "")
 
 
