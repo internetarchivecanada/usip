@@ -1,6 +1,6 @@
 # Explorer validation report: USIP.org, Rebuilt
 
-Live: https://wayback-labs.sf.archive.org/usip/ · Repository: internetarchivecanada/usip · Commit 6232d1f · 2026-12-04
+Live: https://wayback-labs.sf.archive.org/usip/ · Repository: internetarchivecanada/usip · Commit 41e91b9 · 2026-12-04
 Pages: explorer home, /site/, /site/about, /site/experts (the deliberate 404 notice page was tested by hand).
 
 | Category | Must fix | Issues filed |
@@ -22,3 +22,6 @@ Eight SQL warnings, two Markup warnings and two URL-open warnings were traced an
 
 ## Could not check
 Hosts and the studio's Caddy configuration; the saved pages' own content beyond what axe reports; screen-reader testing.
+
+## Page note
+The accessibility note (WCAG 2.2 AA, checked 2026-12-05) is in the footer of every explorer page (`app/templates/base.html`), and the re-run passed with it in place. The saved pages under `/site/` carry the archive bar, not the note.

@@ -1,12 +1,12 @@
 # Security and accessibility checks
 
-**Status: passing.** All three checks passed on 2026-12-05 at commit `6232d1fef3`. Nothing is open. Advisory items below are optional.
+**Status: passing.** All three checks passed on 2026-12-05 at commit `41e91b9`. Nothing is open. Advisory items below are optional.
 
 
 | | |
 |---|---|
 | Explorer | https://github.com/internetarchivecanada/usip |
-| Commit | `6232d1fef3` on `explorer-checks` |
+| Commit | `41e91b9` on `explorer-checks` |
 | Date | 2026-12-05 |
 | Pages checked | `./`, `site/`, `site/about`, `site/experts` |
 | Served from | http://127.0.0.1:8477/ |
@@ -27,7 +27,7 @@
 
 ## Standards met
 
-Checked December 5, 2026 at commit `6232d1fef3`, on the pages listed above:
+Checked December 5, 2026 at commit `41e91b9`, on the pages listed above:
 
 - **WCAG 2.2 Level AA**: every Level A and AA success criterion, by automated tests and a manual review of each criterion (checklists under each check below).
 - **WCAG 2.1 Level AA** and **WCAG 2.0 Level AA**, which WCAG 2.2 includes. 4.1.1 Parsing, dropped from 2.2 but still in 2.0 and 2.1, is covered by the code validity check (no HTML parse errors, no duplicate ids).
@@ -167,12 +167,6 @@ No open items.
 
 </details>
 
-## Fixed since the last run
-
-- `A-485b68` <ul> and <ol> must only directly contain <li>, <script> or <template> elements
-- `A-4f3ab6` Links must be distinguishable without relying on color
-- `A-fe5382` Links must be distinguishable without relying on color
-
 ## Advisory (54)
 
 Optional. These items never block a pass.
@@ -234,4 +228,4 @@ Optional. These items never block a pass.
 | `A-ba9d26` | accessibility | All page content should be contained by landmarks | `/site/experts region` |  | Ensure all page content is contained by landmarks See https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI |
 | `A-c797ff` | accessibility | Elements should not have tabindex greater than zero | `/site/experts tabindex` |  | Ensure tabindex attribute values are not greater than 0 See https://dequeuniversity.com/rules/axe/4.14/tabindex?application=axeAPI |
 
-<!-- explorer-checks:state {"passing": true, "date": "2026-12-05", "commit": "6232d1fef3cdd19f12a03e273867e203ee8faa3d", "open": [], "titles": {}} -->
+<!-- explorer-checks:state {"passing": true, "date": "2026-12-05", "commit": "41e91b99c8d9bdd8b12bd0952a5227623ca53", "open": [], "titles": {}} -->
