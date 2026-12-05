@@ -57,3 +57,7 @@ USIP_DATA=/path/to/data venv/bin/python -m flask --app app/app.py run
 
 Deploying on the studio: `ssh <studio> sudo /opt/services/_scripts/deploy-tile plan usip --expect <sha>`, then `deploy`
 (see the waybacklabs repository, DEPLOY.md). `launchd*.plist` are installed with `service enable usip` and by hand for the jobs.
+
+## Local copy of page styles and images (/asset)
+
+A saved page loads dozens of stylesheets, images and fonts from the Wayback Machine's replay, which is sometimes slow. `/asset?t=<time>&f=<cs_|im_>&u=<address>` serves our own copy of one of them from `$USIP_DATA/assets/`; if we do not hold it yet it sends the visitor on to the Wayback Machine exactly as before and fetches the file in the background (3 at a time, `app/assets.py`). Only stylesheets, images and fonts are kept, at most 8 MB each, one file per address, kind and month; fetches go to web.archive.org only. Stylesheets get their own inner addresses pointed at this cache when served. `tools/warm_assets.py` fills the cache for the home page and the pages its menus link to, and runs at the end of `tools/nightly.sh`. Deleting `$USIP_DATA/assets/` is safe: pages work as before and the cache refills.

@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, redirect, render_template, request, send_file, stream_with_context, url_for
 from markupsafe import Markup, escape
+import assets
 import textlib
 
 DATA = os.environ.get("USIP_DATA", "/opt/services/usip/data")
@@ -489,6 +490,9 @@ def make_rewriter(row, ts, v, mode="view"):
                     return request.script_root + "/live-asset" + s.path
                 return absu
             return absu
+        if mode == "site" and flavor in assets.FLAVORS and urllib.parse.urlsplit(absu).scheme in ("http", "https") \
+                and assets.valid(ts, flavor, absu):
+            return assets.asset_url(request.script_root, ts, flavor, absu)  # our own copy once we hold it, else the Wayback Machine's
         return "%s%s%s/%s" % (WB, ts, flavor, absu)
 
     def css_urls(txt, base_flavor="im_"):
@@ -812,6 +816,36 @@ def site_bar(row, v, ts, copies, note=""):
         escape(root), escape(url_for("browse")), escape(url_for("search")),
         escape(root), switcher, cls, escape(today),
         ('<p class="note" role="status">%s</p>' % escape(note)) if note else "")
+
+
+ASSET_HEADERS = {"X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:"}
+
+
+@app.route("/asset")
+def asset():
+    """A stylesheet, image or font of a saved page: our own copy if we hold it, else on to the Wayback Machine while we fetch it."""
+    ts, fl, u = request.args.get("t", ""), request.args.get("f", ""), request.args.get("u", "")
+    if not assets.valid(ts, fl, u):
+        abort(404)
+    hit = assets.lookup(DATA, ts, fl, u)
+    if not hit:
+        assets.queue(DATA, ts, fl, u)
+        r = redirect(WB + ts + fl + "/" + u, 302)
+        r.headers["Cache-Control"] = "no-store"
+        r.headers.update(ASSET_HEADERS)
+        return r
+    path, meta = hit
+    with open(path, "rb") as f:
+        body = f.read()
+    if meta["ct"] == "text/css":
+        body = assets.css_to_cache(decode(body, "text/css"), u, ts, request.script_root).encode("utf-8")
+        ctype = "text/css; charset=utf-8"
+    else:
+        ctype = meta["ct"]
+    r = Response(body, content_type=ctype)
+    r.headers["Cache-Control"] = "public, max-age=86400"
+    r.headers.update(ASSET_HEADERS)
+    return r
 
 
 @app.route("/site/", defaults={"path": ""})
