@@ -624,7 +624,7 @@ def bar_html(row, v, ts, copies, note=""):
     cat = row["cat"]
     short, cls, long = CATS[cat]
     parts = []
-    for name, label in (("before", "Before Jan 20, 2025"), ("after", "After Jan 20, 2025"), ("live", "Live site now")):
+    for name, label in (("before", "Before Jan 20, 2025"), ("after", "After Jan 20, 2025"), ("live", "Live site, as last read")):
         if name in copies:
             when = fmt_ts(copies[name][1])
             href = url_for("view", path=row["path"].lstrip("/"), v=name)
@@ -635,13 +635,13 @@ def bar_html(row, v, ts, copies, note=""):
         else:
             parts.append('<span class="off">%s · no copy</span>' % escape(label))
     sw = " &nbsp;|&nbsp; ".join(parts)
-    what = {"before": "the Wayback Machine's copy saved", "after": "the Wayback Machine's copy saved", "live": "the live site, read"}[v]
+    what = {"before": "the Wayback Machine's copy saved", "after": "the Wayback Machine's copy saved", "live": "our saved read of the live site, from"}[v]
     h = ('<div id="usip-bar"><style>%s</style>'
          '<span class="row"><strong>USIP.org, Rebuilt</strong> · <span class="b %s">%s</span> This is %s %s. '
          '<a href="%s">Full history of this address</a> · <a href="%s">Browse</a> · <a href="%s">Search</a> · <a href="%s">Wayback Machine</a></span>'
          '<span class="row">Show: %s</span>%s'
          '<span class="row small">Made by Claude, an AI model made by Anthropic, working in Claude Code at the direction of Mark Graham (Internet Archive).</span></div>') % (
-        BAR_CSS, cls, escape(short), what, escape(fmt_long(ts)), escape(url_for("history", path=row["path"].lstrip("/"))),
+        BAR_CSS, cls, escape("Status: " + short.replace("live site today", "live site")), what, escape(fmt_long(ts)), escape(url_for("history", path=row["path"].lstrip("/"))),
         escape(url_for("browse")), escape(url_for("search")), escape(wb_calendar(row)), sw,
         ('<span class="row">%s</span>' % escape(note)) if note else "")
     return h
@@ -704,8 +704,8 @@ def serve(path):
 SITE_CSP = ("default-src 'none'; script-src 'self' 'sha256-oUkQpwr/1oQ3HOVfTwJZKFLjHZ6JN9btp5Uy2f2K7Cg='; style-src * 'unsafe-inline'; "
             "img-src * data: blob:; font-src * data:; media-src *; frame-src https:; connect-src 'self'; form-action 'self'; "
             "base-uri 'none'; object-src 'none'")
-ERA_LABEL = {"before": "Before Jan 20, 2025", "after": "After Jan 20, 2025", "live": "Live site now"}
-ERA_NOTE = {"before": "from before Jan 20, 2025", "after": "from on or after Jan 20, 2025", "live": "of the live site"}
+ERA_LABEL = {"before": "Before Jan 20, 2025", "after": "After Jan 20, 2025", "live": "Live site, as last read"}
+ERA_NOTE = {"before": "from before Jan 20, 2025", "after": "from on or after Jan 20, 2025", "live": "of the live site as last read"}
 
 
 def site_url(path, v=""):
@@ -743,6 +743,14 @@ body :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outlin
 #usip-site-bar .panel img{display:inline-block!important;width:34px!important;height:34px!important;vertical-align:middle!important;margin-right:8px!important}
 #usip-site-bar .note{display:block!important;margin:0!important;padding:6px 14px!important;background:#fbe9b7!important;color:#14233a!important;font-size:14px!important}
 #usip-site-bar .fine{display:block!important;grid-column:1/-1!important;font-size:13px!important;color:#4f5a68!important;margin:.2em 0 0!important}
+#usip-site-bar .sw{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:4px 14px!important;background:#fbfaf7!important;color:#14233a!important;padding:6px 14px!important;border-top:1px solid #34425a!important;font-size:14px!important}
+#usip-site-bar .sw .lbl{font-weight:700!important;color:#14233a!important}
+#usip-site-bar .sw ul{display:flex!important;flex-wrap:wrap!important;gap:4px 14px!important;list-style:none!important;margin:0!important;padding:0!important}
+#usip-site-bar .sw li{display:block!important;margin:0!important}
+#usip-site-bar .sw a{color:#0b4aa2!important;text-decoration:underline!important;font:inherit!important}
+#usip-site-bar .sw a:hover{background:#14233a!important;color:#fff!important}
+#usip-site-bar .sw .on{display:inline!important;background:#14233a!important;color:#fff!important;border-radius:4px!important;padding:2px 8px!important;font-weight:700!important}
+#usip-site-bar .sw .off{color:#4f5a68!important}
 @media (max-width:520px){#usip-site-bar summary{padding:6px 10px!important}#usip-site-bar .b{margin-left:0!important}}"""
 
 
@@ -751,9 +759,12 @@ def site_bar(row, v, ts, copies, note=""):
     root = request.script_root
     iso = ("%s-%s-%s" % (ts[:4], ts[4:6], ts[6:8])) if ts and len(ts) >= 8 else ""
     if v == "live":
-        what = "You are viewing the live site’s version of this page, read <time datetime=\"%s\">%s</time>" % (iso, escape(fmt_ts(ts, False)))
+        what = "You are viewing our saved read of the live site’s version of this page, from <time datetime=\"%s\">%s</time>" % (iso, escape(fmt_ts(ts, False)))
     else:
         what = "You are viewing an archived version of this page from <time datetime=\"%s\">%s</time>" % (iso, escape(fmt_long(ts)))
+    status = "Status: " + short.replace("live site today", "live site")
+    if "live" in copies:
+        status += " · checked " + fmt_ts(copies["live"][1], False)
     sw = []
     for name in ("before", "after", "live"):
         if name in copies:
@@ -764,26 +775,29 @@ def site_bar(row, v, ts, copies, note=""):
                 sw.append('<li><a href="%s">%s · %s</a></li>' % (escape(site_url(row["path"], name)), ERA_LABEL[name], escape(when)))
         else:
             sw.append('<li><span class="off">%s · no copy</span></li>' % ERA_LABEL[name])
+    switcher = "".join(sw)
     can_cmp = row["kind"] == "page" and bool((row["has_pre"] and (row["has_post"] or row["has_live"])) or (row["has_post"] and row["has_live"]))
     orig = orig_url(row)
     path = row["path"].lstrip("/")
-    return ('<div id="usip-site-bar" role="region" aria-label="About this archived copy"><style>%s</style><details>'
-            '<summary><img src="%s" alt="Internet Archive" width="26" height="26"><span class="t">%s <span class="b %s">%s</span></span><span class="chev" aria-hidden="true"></span></summary>'
+    return ('<div id="usip-site-bar" role="region" aria-label="About this archived copy"><style>%s</style>'
+            '<details><summary><img src="%s" alt="Internet Archive" width="26" height="26"><span class="t">%s <span class="b %s">%s</span></span><span class="chev" aria-hidden="true"></span></summary>'
             '<div class="panel">'
             '<div><p class="h">USIP.org, Rebuilt</p><p>This is a rebuilt copy of www.usip.org. Pages are the Wayback Machine’s saved copies, shown as saved; only the links are changed, so that you stay inside this copy. Scripts from the old site are not run, so some interactive parts may not work.</p>'
             '<p><a href="%s">About this copy</a> · <a href="https://archive.org/">Internet Archive</a></p></div>'
-            '<div><p class="h">See this page as it was</p><ul>%s</ul>%s</div>'
+            '<div><p class="h">About the copies</p><p>“Before” and “After” are the Wayback Machine’s saved copies, from the date shown. “Live site, as last read” is our own saved read of usip.org on that date, not the live web. To see the live web itself, use “The address on the live site”.</p>%s</div>'
             '<div><p class="h">More about this address</p><ul>'
-            '<li><a href="%s">Full history of this address</a></li><li><a href="%s">All its copies in the Wayback Machine</a></li><li><a href="%s">The address on the live site</a></li></ul></div>'
+            '<li><a href="%s">Full history of this address</a></li><li><a href="%s">All its copies in the Wayback Machine</a></li><li><a href="%s">The address on the live site (leaves this copy)</a></li></ul></div>'
             '<div><p class="h">USIP.org, Rebuilt explorer</p><ul>'
             '<li><a href="%s/">Home: before, gone since, added since</a></li><li><a href="%s">Browse the lists</a></li><li><a href="%s">Search the saved pages</a></li></ul></div>'
             '<p class="fine">Made by Claude, an AI model made by Anthropic, working in Claude Code at the direction of Mark Graham (Internet Archive). Not an official United States Institute of Peace website.</p>'
-            '</div></details>%s</div>') % (
-        SITE_BAR_CSS, escape(root + "/static/internet-archive.png"), what, cls, escape(short),
-        escape(url_for("about")), "".join(sw),
+            '</div></details>'
+            '<nav class="sw" aria-label="Copies of this page"><span class="lbl">See this page as:</span><ul>%s</ul></nav>%s</div>') % (
+        SITE_BAR_CSS, escape(root + "/static/internet-archive.png"), what, cls, escape(status),
+        escape(url_for("about")),
         ('<p><a href="%s">Compare these copies</a></p>' % escape(url_for("compare", path=path))) if can_cmp else "",
         escape(url_for("history", path=path)), escape(wb_calendar(row)), escape(orig),
         escape(root), escape(url_for("browse")), escape(url_for("search")),
+        switcher,
         ('<p class="note" role="status">%s</p>' % escape(note)) if note else "")
 
 
