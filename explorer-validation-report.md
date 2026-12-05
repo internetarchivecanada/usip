@@ -1,6 +1,6 @@
 # Explorer validation report: USIP.org, Rebuilt
 
-Live: https://wayback-labs.sf.archive.org/usip/ · Repository: internetarchivecanada/usip · Commit 3b93710 · 2026-12-04
+Live: https://wayback-labs.sf.archive.org/usip/ · Repository: internetarchivecanada/usip · Commit 44c7aff · 2026-12-04
 Pages: explorer home, /site/, /site/about, /site/experts (the deliberate 404 notice page was tested by hand).
 
 | Category | Must fix | Issues filed |
@@ -10,7 +10,7 @@ Pages: explorer home, /site/, /site/about, /site/experts (the deliberate 404 not
 | Code validity | 3 | none filed |
 | Best practices: missing element | not checked (design checker not run) | |
 
-## Fixed in this run (commit 3b93710)
+## Fixed in this run (commit 44c7aff)
 - Security: `inSite()` in `site.js` now returns only a site path, an http(s) address or `#`.
 - Code validity: the CSP on `/site/` allows the studio's page-view script by hash and `connect-src 'self'` (re-check if the studio changes that snippet).
 - Accessibility: slide-dot links are named; every link, button and field on saved pages has a visible focus ring.

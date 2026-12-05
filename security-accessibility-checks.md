@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | Explorer | https://github.com/internetarchivecanada/usip |
-| Commit | `3b93710ae7` on `explorer-checks` |
+| Commit | `44c7afff51` on `explorer-checks` |
 | Date | 2026-12-04 |
 | Pages checked | `./`, `site/`, `site/about`, `site/experts` |
 | Served from | http://127.0.0.1:8477/ |
@@ -298,4 +298,4 @@ Optional. These items never block a pass.
 | `A-ba9d26` | accessibility | All page content should be contained by landmarks | `/site/experts region` |  | Ensure all page content is contained by landmarks See https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI |
 | `A-c797ff` | accessibility | Elements should not have tabindex greater than zero | `/site/experts tabindex` |  | Ensure tabindex attribute values are not greater than 0 See https://dequeuniversity.com/rules/axe/4.14/tabindex?application=axeAPI |
 
-<!-- explorer-checks:state {"passing": false, "date": "2026-12-04", "commit": "3b93710ae7c90a9109afbde9f77c74a8e6329ca7", "open": ["A-485b68", "A-4f3ab6", "V-1edf14", "V-358709", "V-670c99"], "titles": {"V-358709": "JavaScript console on load", "V-1edf14": "JavaScript exception on load", "A-485b68": "<ul> and <ol> must only directly contain <li>, <script> or <template> elements", "A-4f3ab6": "Links must be distinguishable without relying on color", "V-670c99": "Saved video embeds load the Wayback Machine's replay of the old site's trackers"}} -->
+<!-- explorer-checks:state {"passing": false, "date": "2026-12-04", "commit": "44c7afff51c90a9109afbde9f77c74a8e6329ca7", "open": ["A-485b68", "A-4f3ab6", "V-1edf14", "V-358709", "V-670c99"], "titles": {"V-358709": "JavaScript console on load", "V-1edf14": "JavaScript exception on load", "A-485b68": "<ul> and <ol> must only directly contain <li>, <script> or <template> elements", "A-4f3ab6": "Links must be distinguishable without relying on color", "V-670c99": "Saved video embeds load the Wayback Machine's replay of the old site's trackers"}} -->
