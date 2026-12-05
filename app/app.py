@@ -668,8 +668,11 @@ def serve(path):
 # www.usip.org browsed as a website: the old site's own menus, headers and links work, and every link stays inside the copy.
 # Same copies and the same rewriting as /view/, plus a thin "archived copy" banner, a small script of ours that brings back the
 # menus, search box and slider (the old site's own scripts are never run), and a strict content-security policy.
-SITE_CSP = ("default-src 'none'; script-src 'self'; style-src * 'unsafe-inline'; img-src * data: blob:; font-src * data:; "
-            "media-src *; frame-src https:; connect-src 'none'; form-action 'self'; base-uri 'none'; object-src 'none'")
+# The one inline script allowed is the studio's own page-view counter, which the studio adds to every response (it is not the old
+# site's); it is allowed by its hash and may call only this site's own address. If the studio changes the snippet, the hash changes.
+SITE_CSP = ("default-src 'none'; script-src 'self' 'sha256-oUkQpwr/1oQ3HOVfTwJZKFLjHZ6JN9btp5Uy2f2K7Cg='; style-src * 'unsafe-inline'; "
+            "img-src * data: blob:; font-src * data:; media-src *; frame-src https:; connect-src 'self'; form-action 'self'; "
+            "base-uri 'none'; object-src 'none'")
 ERA_LABEL = {"before": "Before Jan 20, 2025", "after": "After Jan 20, 2025", "live": "Live site now"}
 ERA_NOTE = {"before": "from before Jan 20, 2025", "after": "from on or after Jan 20, 2025", "live": "of the live site"}
 
@@ -683,7 +686,8 @@ def site_url(path, v=""):
 
 app.jinja_env.globals["site_url"] = site_url
 
-SITE_BAR_CSS = """#usip-site-bar,#usip-site-bar *{all:revert;box-sizing:border-box}
+SITE_BAR_CSS = """body :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #14233a!important;outline-offset:2px!important;box-shadow:0 0 0 6px #fff!important}
+#usip-site-bar,#usip-site-bar *{all:revert;box-sizing:border-box}
 #usip-site-bar{display:block!important;position:relative!important;z-index:2147483000!important;background:#14233a!important;color:#fff!important;font:15px/1.4 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif!important;border-bottom:3px solid #c9a227!important;text-align:left!important;letter-spacing:0!important}
 #usip-site-bar details{display:block!important}
 #usip-site-bar summary{display:flex!important;align-items:center!important;gap:10px!important;padding:6px 14px!important;cursor:pointer!important;list-style:none!important;color:#fff!important;min-height:38px!important}

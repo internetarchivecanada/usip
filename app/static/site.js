@@ -22,7 +22,8 @@
   function inSite(u) {
     if (!u) return '#';
     u = String(u).replace(ORIGIN, '');
-    if (u.charAt(0) !== '/' || u.charAt(1) === '/') return u;          // another site, or not an address
+    if (/^https?:\/\//i.test(u)) return u;                             // another site
+    if (u.charAt(0) !== '/' || u.charAt(1) === '/') return '#';        // anything else (javascript:, data:, //host) goes nowhere
     if (u.indexOf('?') >= 0) return 'https://web.archive.org/web/2025/https://www.usip.org' + u;
     var hash = '', i = u.indexOf('#');
     if (i >= 0) { hash = u.slice(i); u = u.slice(0, i); }
@@ -57,6 +58,11 @@
     if (next) { next.setAttribute('aria-label', 'Next slide'); next.setAttribute('type', 'button'); next.addEventListener('click', function () { show(at + 1); }); }
     if (items.length < 2) { if (prev) hide(prev); if (next) hide(next); }
     show(0);
+  });
+
+  /* the old page's slide-dot links have no text; give each a name */
+  all('a.item[data-slide]').forEach(function (a) {
+    if (!a.textContent.trim() && !a.getAttribute('aria-label')) a.setAttribute('aria-label', 'Slide ' + (Number(a.getAttribute('data-slide')) + 1));
   });
 
   /* ---- the hamburger menu and the search panel ---- */
