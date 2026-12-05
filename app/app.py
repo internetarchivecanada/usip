@@ -515,6 +515,8 @@ def make_rewriter(row, ts, v, mode="view"):
             kl = k.lower()
             if kl in ("integrity", "crossorigin", "nonce"):
                 return ""
+            if mode == "site" and name == "li" and kl == "role" and (val or "").strip().lower() == "presentation":
+                return ""  # a list item must stay a list item: the old pager's "…" item had this role, which breaks the list
             if mode == "site" and kl.startswith("on"):
                 return ""  # no inline event handlers from the old site
             if mode == "site" and name == "input" and kl == "name" and SEARCH_NAMES.match(val or ""):
