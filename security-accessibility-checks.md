@@ -1,12 +1,12 @@
 # Security and accessibility checks
 
-**Status: passing.** All three checks passed on 2026-12-05 at commit `2341202bab`. Nothing is open. Advisory items below are optional.
+**Status: passing.** All three checks passed on 2026-12-05 at commit `41b6f63204`. Nothing is open. Advisory items below are optional.
 
 
 | | |
 |---|---|
 | Explorer | https://github.com/internetarchivecanada/usip |
-| Commit | `2341202bab` on `explorer-checks` |
+| Commit | `41b6f63204` on `explorer-checks` |
 | Date | 2026-12-05 |
 | Pages checked | `./`, `site/`, `site/about`, `site/experts` |
 | Served from | http://127.0.0.1:8477/ |
@@ -27,7 +27,7 @@
 
 ## Standards met
 
-Checked December 5, 2026 at commit `2341202bab`, on the pages listed above:
+Checked December 5, 2026 at commit `41b6f63204`, on the pages listed above:
 
 - **WCAG 2.2 Level AA**: every Level A and AA success criterion, by automated tests and a manual review of each criterion (checklists under each check below).
 - **WCAG 2.1 Level AA** and **WCAG 2.0 Level AA**, which WCAG 2.2 includes. 4.1.1 Parsing, dropped from 2.2 but still in 2.0 and 2.1, is covered by the code validity check (no HTML parse errors, no duplicate ids).
@@ -74,7 +74,7 @@ No open items.
 
 </details>
 
-<details><summary>Cleared on review (17)</summary>
+<details><summary>Cleared on review (20)</summary>
 
 | Id | Item | Where | Why cleared |
 |---|---|---|---|
@@ -91,7 +91,10 @@ No open items.
 | `S-cca9cd` | Potential XSS with ``markupsafe.Markup`` detected. Do not use ``Markup`` on untrusted data. | `app/app.py:334` | Every segment is either escape() output or Markup('<del>%s</del>') % words, which escapes its argument; only the <br> replacement is added to markup that is already escaped. |
 | `S-2d62d1` | Potential XSS with ``markupsafe.Markup`` detected. Do not use ``Markup`` on untrusted data. | `app/app.py:954` | Every segment is either escape() output or Markup('<del>%s</del>') % words, which escapes its argument; only the <br> replacement is added to markup that is already escaped. |
 | `S-0e4396` | Possible SQL injection vector through string-based query construction. | `app/app.py:968` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
-| `S-eabef3` | Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected. | `app/assets.py:81` | The address is the constant https://web.archive.org/web/ plus a 14-digit time, one of two fixed flavours and an http(s) address that the checked pattern in valid() accepts; /asset only fetches addresses this site signed itself (HMAC), the final address after any redirect must still start with that p |
+| `S-e5d284` | Chmod setting a permissive mask 0o2775 on file (d). | `app/assets.py:81` | The modes are 2775 for the cache folders and 664 for the cached files: writable by the owner and the shared 'admin' group only (not by everyone), readable by all, and they hold only public Wayback Machine material. The signing key is created 640, group-readable and not world-readable. |
+| `S-eabef3` | Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected. | `app/assets.py:85` | The address is the constant https://web.archive.org/web/ plus a 14-digit time, one of two fixed flavours and an http(s) address that the checked pattern in valid() accepts; /asset only fetches addresses this site signed itself (HMAC), the final address after any redirect must still start with that p |
+| `S-ab37d0` | Chmod setting a permissive mask 0o664 on file (body). | `app/assets.py:98` | The modes are 2775 for the cache folders and 664 for the cached files: writable by the owner and the shared 'admin' group only (not by everyone), readable by all, and they hold only public Wayback Machine material. The signing key is created 640, group-readable and not world-readable. |
+| `S-aee519` | Chmod setting a permissive mask 0o664 on file (meta). | `app/assets.py:109` | The modes are 2775 for the cache folders and 664 for the cached files: writable by the owner and the shared 'admin' group only (not by everyone), readable by all, and they hold only public Wayback Machine material. The signing key is created 640, group-readable and not world-readable. |
 | `S-d26d95` | Possible SQL injection vector through string-based query construction. | `tools/catalogue.py:41` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
 | `S-d077f5` | Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected. | `tools/cdx_pull.py:18` | Offline build tool, not served; the URL is built from a constant https://web.archive.org prefix and the command-line arguments of whoever runs it. |
 | `S-8c37a8` | Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected. | `tools/wbpeek.py:9` | Offline build tool, not served; the URL is built from a constant https://web.archive.org prefix and the command-line arguments of whoever runs it. |
@@ -235,4 +238,4 @@ Optional. These items never block a pass.
 | `A-ba9d26` | accessibility | All page content should be contained by landmarks | `/site/experts region` |  | Ensure all page content is contained by landmarks See https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI |
 | `A-c797ff` | accessibility | Elements should not have tabindex greater than zero | `/site/experts tabindex` |  | Ensure tabindex attribute values are not greater than 0 See https://dequeuniversity.com/rules/axe/4.14/tabindex?application=axeAPI |
 
-<!-- explorer-checks:state {"passing": true, "date": "2026-12-05", "commit": "c3a70b55f887b993a8af909d21a744b6d62fe594", "open": [], "titles": {}} -->
+<!-- explorer-checks:state {"passing": true, "date": "2026-12-05", "commit": "8c0f561bbfc0d9f6e3c8528e36a655cadeb0a855", "open": [], "titles": {}} -->
