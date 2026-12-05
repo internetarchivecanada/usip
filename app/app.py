@@ -751,7 +751,7 @@ body :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outlin
 #usip-site-bar .sw a:hover{background:#14233a!important;color:#fff!important}
 #usip-site-bar .sw .on{display:inline!important;background:#14233a!important;color:#fff!important;border-radius:4px!important;padding:2px 8px!important;font-weight:700!important}
 #usip-site-bar .sw .off{color:#4f5a68!important}
-@media (max-width:520px){#usip-site-bar summary{padding:6px 10px!important}#usip-site-bar .b{margin-left:0!important}}"""
+@media (max-width:520px){#usip-site-bar summary{padding:6px 10px!important}#usip-site-bar .b{margin-left:0!important;white-space:normal!important}#usip-site-bar .t{min-width:0!important}}"""
 
 
 def site_bar(row, v, ts, copies, note=""):
