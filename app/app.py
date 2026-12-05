@@ -568,7 +568,36 @@ def make_rewriter(row, ts, v, mode="view"):
         s = re.sub(r"(?is)<script\b[^>]*>.*?</script>", lambda m: m.group(0) if re.search(r'type\s*=\s*["\']application/(ld\+)?json', m.group(0)[:200], re.I) else "", s)
         s = re.sub(r"(?is)<style\b([^>]*)>(.*?)</style>", lambda m: "<style%s>%s</style>" % (m.group(1), css_urls(m.group(2), "im_")), s)
         s = re.sub(r"(?is)<noscript\b[^>]*>(.*?)</noscript>", "", s)
+        if mode == "site":
+            s = re.sub(r"(?is)<iframe\b([^>]*)>.*?</iframe>|<iframe\b([^>]*)/>", video_link, s)
         return TAG.sub(tag, s)
+
+    def video_link(m):
+        """A saved video frame becomes a plain link to the video: the frame would replay the old site's trackers and run the
+        video host's player inside this page. Frames that are not videos are left for tag() to rewrite."""
+        attrs = m.group(1) or m.group(2) or ""
+        sm = re.search(r'\bsrc\s*=\s*(?:"([^"]*)"|\'([^\']*)\')', attrs, re.I)
+        if not sm:
+            return m.group(0)
+        src = urllib.parse.urljoin(page_url, htmlmod.unescape(sm.group(1) or sm.group(2)))
+        sp = urllib.parse.urlsplit(src)
+        h = (sp.hostname or "").lower()
+        target = ""
+        if h in (HOST, "usip.org") and sp.path.rstrip("/") == "/media/oembed":
+            target = (urllib.parse.parse_qs(sp.query).get("url") or [""])[0]
+            target = re.sub(r"[&;]amp;.*$|&feature=.*$", "", target)
+        elif h in ("www.youtube.com", "youtube.com", "www.youtube-nocookie.com", "youtube-nocookie.com") and sp.path.startswith("/embed/"):
+            target = "https://www.youtube.com/watch?v=" + sp.path.split("/")[2]
+        elif h == "player.vimeo.com" and sp.path.startswith("/video/"):
+            target = "https://vimeo.com/" + sp.path.split("/")[2]
+        tp = urllib.parse.urlsplit(target)
+        if tp.scheme not in ("http", "https") or not tp.hostname:
+            return m.group(0)
+        tm = re.search(r'\btitle\s*=\s*(?:"([^"]*)"|\'([^\']*)\')', attrs, re.I)
+        title = htmlmod.unescape((tm.group(1) or tm.group(2)) if tm else "").strip()
+        label = "Watch \u201c%s\u201d" % title if title else "Watch the video"
+        return '<p class="usip-video"><a href="%s">%s</a> (a video on %s, as the old page embedded it)</p>' % (
+            htmlmod.escape(target, quote=True), htmlmod.escape(label), htmlmod.escape(tp.hostname))
     return rewrite
 
 
