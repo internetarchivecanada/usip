@@ -7,7 +7,7 @@ Machine exactly as before, and fetch the file in the background. From then on we
 What is kept is only what the Wayback Machine returned for that address and month, unchanged (the stylesheets get their own
 addresses pointed at this cache when they are served). Nothing here runs the old site's scripts: only stylesheets, images and
 fonts are accepted, whatever else the address returns is dropped. Every fetch goes to web.archive.org and nowhere else."""
-import hashlib, json, os, re, threading, time, urllib.error, urllib.parse, urllib.request
+import hashlib, hmac, json, os, re, threading, time, urllib.error, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 WB = "https://web.archive.org/web/"
@@ -104,8 +104,36 @@ def _fill(root, ts, flavor, url, k):
             _inflight.discard(k)
 
 
-def asset_url(script_root, ts, flavor, url):
-    return script_root + "/asset?" + urllib.parse.urlencode({"t": ts, "f": flavor, "u": url})
+_key = None
+
+
+def _secret(root):
+    """A secret kept beside the data, made on first use: only addresses this site wrote itself are signed, so a visitor cannot make
+    the server fetch addresses of their own choosing."""
+    global _key
+    if _key is None:
+        kp = os.path.join(root, "asset.key")
+        try:
+            with open(kp, "rb") as f:
+                _key = f.read()
+        except OSError:
+            _key = os.urandom(32)
+            fd = os.open(kp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, "wb") as f:
+                f.write(_key)
+    return _key
+
+
+def sign(root, ts, flavor, url):
+    return hmac.new(_secret(root), ("%s|%s|%s" % (ts, flavor, url)).encode("utf-8"), hashlib.sha256).hexdigest()[:24]
+
+
+def signed(root, ts, flavor, url, sig):
+    return hmac.compare_digest(sign(root, ts, flavor, url), sig or "")
+
+
+def asset_url(root, script_root, ts, flavor, url):
+    return script_root + "/asset?" + urllib.parse.urlencode({"t": ts, "f": flavor, "u": url, "s": sign(root, ts, flavor, url)})
 
 
 CSS_URL = re.compile(r"""url\(\s*(["']?)([^"')]+)\1\s*\)""", re.I)
@@ -118,7 +146,7 @@ def unwrap(u):
     return (m.group(2), m.group(1)) if m else (u, None)
 
 
-def css_to_cache(css, base_url, ts, script_root):
+def css_to_cache(root, css, base_url, ts, script_root):
     """Point the addresses inside a kept stylesheet at this cache (images, fonts and other stylesheets it loads)."""
     def target(u, flavor):
         u = u.strip()
@@ -128,7 +156,7 @@ def css_to_cache(css, base_url, ts, script_root):
         orig, t2 = unwrap(absu)
         if not re.match(r"^https?://", orig):
             return u
-        return asset_url(script_root, t2 or ts, flavor, orig)
+        return asset_url(root, script_root, t2 or ts, flavor, orig)
 
     def one(m):
         before = css[max(0, m.start() - 12):m.start()].lower()

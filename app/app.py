@@ -492,7 +492,7 @@ def make_rewriter(row, ts, v, mode="view"):
             return absu
         if mode == "site" and flavor in assets.FLAVORS and urllib.parse.urlsplit(absu).scheme in ("http", "https") \
                 and assets.valid(ts, flavor, absu):
-            return assets.asset_url(request.script_root, ts, flavor, absu)  # our own copy once we hold it, else the Wayback Machine's
+            return assets.asset_url(DATA, request.script_root, ts, flavor, absu)  # our own copy once we hold it, else the Wayback Machine's
         return "%s%s%s/%s" % (WB, ts, flavor, absu)
 
     def css_urls(txt, base_flavor="im_"):
@@ -825,7 +825,7 @@ ASSET_HEADERS = {"X-Content-Type-Options": "nosniff", "Content-Security-Policy":
 def asset():
     """A stylesheet, image or font of a saved page: our own copy if we hold it, else on to the Wayback Machine while we fetch it."""
     ts, fl, u = request.args.get("t", ""), request.args.get("f", ""), request.args.get("u", "")
-    if not assets.valid(ts, fl, u):
+    if not assets.valid(ts, fl, u) or not assets.signed(DATA, ts, fl, u, request.args.get("s", "")):
         abort(404)
     hit = assets.lookup(DATA, ts, fl, u)
     if not hit:
@@ -838,7 +838,7 @@ def asset():
     with open(path, "rb") as f:
         body = f.read()
     if meta["ct"] == "text/css":
-        body = assets.css_to_cache(decode(body, "text/css"), u, ts, request.script_root).encode("utf-8")
+        body = assets.css_to_cache(DATA, decode(body, "text/css"), u, ts, request.script_root).encode("utf-8")
         ctype = "text/css; charset=utf-8"
     else:
         ctype = meta["ct"]
