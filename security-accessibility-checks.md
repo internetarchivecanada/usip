@@ -1,12 +1,12 @@
 # Security and accessibility checks
 
-**Status: passing.** All three checks passed on 2026-12-05 at commit `41e91b9`. Nothing is open. Advisory items below are optional.
+**Status: passing.** All three checks passed on 2026-12-05 at commit `6ed89974e8`. Nothing is open. Advisory items below are optional.
 
 
 | | |
 |---|---|
 | Explorer | https://github.com/internetarchivecanada/usip |
-| Commit | `41e91b9` on `explorer-checks` |
+| Commit | `6ed89974e8` on `explorer-checks` |
 | Date | 2026-12-05 |
 | Pages checked | `./`, `site/`, `site/about`, `site/experts` |
 | Served from | http://127.0.0.1:8477/ |
@@ -27,7 +27,7 @@
 
 ## Standards met
 
-Checked December 5, 2026 at commit `41e91b9`, on the pages listed above:
+Checked December 5, 2026 at commit `6ed89974e8`, on the pages listed above:
 
 - **WCAG 2.2 Level AA**: every Level A and AA success criterion, by automated tests and a manual review of each criterion (checklists under each check below).
 - **WCAG 2.1 Level AA** and **WCAG 2.0 Level AA**, which WCAG 2.2 includes. 4.1.1 Parsing, dropped from 2.2 but still in 2.0 and 2.1, is covered by the code validity check (no HTML parse errors, no duplicate ids).
@@ -89,8 +89,8 @@ No open items.
 | `S-bfef50` | Possible SQL injection vector through string-based query construction. | `app/app.py:328` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
 | `S-32f196` | Possible SQL injection vector through string-based query construction. | `app/app.py:329` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
 | `S-cca9cd` | Potential XSS with ``markupsafe.Markup`` detected. Do not use ``Markup`` on untrusted data. | `app/app.py:333` | Markup is applied after escape(): the text is HTML-escaped first, then only the two private marker characters \x01 and \x02 that the full-text query itself inserts are turned into <mark> tags. |
-| `S-2d62d1` | Potential XSS with ``markupsafe.Markup`` detected. Do not use ``Markup`` on untrusted data. | `app/app.py:893` | Every segment is either escape() output or Markup('<del>%s</del>') % words, which escapes its argument; only the <br> replacement is added to markup that is already escaped. |
-| `S-0e4396` | Possible SQL injection vector through string-based query construction. | `app/app.py:907` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
+| `S-2d62d1` | Potential XSS with ``markupsafe.Markup`` detected. Do not use ``Markup`` on untrusted data. | `app/app.py:907` | Every segment is either escape() output or Markup('<del>%s</del>') % words, which escapes its argument; only the <br> replacement is added to markup that is already escaped. |
+| `S-0e4396` | Possible SQL injection vector through string-based query construction. | `app/app.py:921` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
 | `S-d26d95` | Possible SQL injection vector through string-based query construction. | `tools/catalogue.py:41` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
 | `S-d077f5` | Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected. | `tools/cdx_pull.py:18` | Offline build tool, not served; the URL is built from a constant https://web.archive.org prefix and the command-line arguments of whoever runs it. |
 | `S-8c37a8` | Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected. | `tools/wbpeek.py:9` | Offline build tool, not served; the URL is built from a constant https://web.archive.org prefix and the command-line arguments of whoever runs it. |
@@ -228,4 +228,4 @@ Optional. These items never block a pass.
 | `A-ba9d26` | accessibility | All page content should be contained by landmarks | `/site/experts region` |  | Ensure all page content is contained by landmarks See https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI |
 | `A-c797ff` | accessibility | Elements should not have tabindex greater than zero | `/site/experts tabindex` |  | Ensure tabindex attribute values are not greater than 0 See https://dequeuniversity.com/rules/axe/4.14/tabindex?application=axeAPI |
 
-<!-- explorer-checks:state {"passing": true, "date": "2026-12-05", "commit": "41e91b99c8d9bdd8b12bd0952a5227623ca53", "open": [], "titles": {}} -->
+<!-- explorer-checks:state {"passing": true, "date": "2026-12-05", "commit": "c555915d6e68334eb42db0bf47012b7adc1d8366", "open": [], "titles": {}} -->
