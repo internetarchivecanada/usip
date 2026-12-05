@@ -331,7 +331,8 @@ def search():
         except sqlite3.OperationalError:
             rows, total, failed = [], 0, True
     snip = lambda s: Markup(str(escape(re.sub(r"\s+", " ", s))).replace("\x01", "<mark>").replace("\x02", "</mark>"))
-    return render_template("search.html", q=q, show=show, sec=sec, rows=rows, total=total, page=page, per=PER, ready=ready, failed=failed, snip=snip,
+    go = "site" if request.args.get("go") == "site" else ""   # results opened inside the rebuilt site rather than the plain viewer
+    return render_template("search.html", q=q, show=show, sec=sec, rows=rows, total=total, page=page, per=PER, ready=ready, failed=failed, snip=snip, go=go,
                            secs=[r[0] for r in db().execute("select section from page group by section order by count(*) desc")]), (503 if failed else 200)
 
 
@@ -428,12 +429,28 @@ def decode(b, ctype=""):
         return b.decode("utf-8", "replace")
 
 
-def make_rewriter(row, ts, v):
+SEARCH_NAMES = re.compile(r"(?i)^(site_keywords|keys|keywords?|search_block_form|search|search_api_fulltext|query|q|s|edit-search.*)$")
+
+
+def make_rewriter(row, ts, v, mode="view"):
+    """Rewrites a saved page's links so they stay inside this site.
+    mode "view": the plain copy viewer (/view/). mode "site": the rebuilt-site browser (/site/), where the old site's own
+    menus work and a link to an address we hold nothing for carries the date of the page it was on."""
     page_url = orig_url(row)
     vq = "" if v == "before" else "v=" + v
+    seen = {}
+
+    def known(path):
+        """Do we hold a copy for this address (any kind)? Cached for the page being rewritten."""
+        if path not in seen:
+            r = find(urllib.parse.unquote(path or "/"))
+            seen[path] = bool(r and (r["has_pre"] or r["has_post"] or r["has_live"] or r["alias_of"]))
+        return seen[path]
 
     def nav(u):
         u = u.strip()
+        if mode == "site" and u.lower().startswith("javascript:"):
+            return "#"
         if not u or u.startswith(SKIP):
             return u
         absu = urllib.parse.urljoin(page_url, u)
@@ -442,6 +459,14 @@ def make_rewriter(row, ts, v):
         if h in (HOST, "usip.org"):
             if s.query:
                 return "%s%s/%s" % (WB, ts, absu)  # an address with ? parameters: we hold no copy, the Wayback Machine may
+            if mode == "site":
+                out = request.script_root + "/site" + (s.path or "/")
+                q = [x for x in (vq, "" if known(s.path) else "t=" + ts) if x]
+                if q:
+                    out += "?" + "&".join(q)
+                if s.fragment:
+                    out += "#" + s.fragment
+                return out
             out = request.script_root + "/view" + (s.path or "/")
             q = [x for x in (vq, "t=" + ts if v != "live" else "") if x]
             if q:
@@ -490,8 +515,10 @@ def make_rewriter(row, ts, v):
             kl = k.lower()
             if kl in ("integrity", "crossorigin", "nonce"):
                 return ""
-            if kl in ("onload", "onclick", "onerror"):
-                return ""
+            if mode == "site" and kl.startswith("on"):
+                return ""  # no inline event handlers from the old site
+            if mode == "site" and name == "input" and kl == "name" and SEARCH_NAMES.match(val or ""):
+                return 'name="q"'
             if kl == "style":
                 return "%s%s\"%s\"" % (k, eq, css_urls(val).replace('"', "&quot;"))
             if kl in ("href", "src", "action", "poster", "data-src", "data") and val:
@@ -507,9 +534,13 @@ def make_rewriter(row, ts, v):
                         if rel.startswith(("canonical", "shortlink")):
                             return ""
                 elif name == "form":
-                    new = "#"
+                    # the rebuilt site's search boxes go to this site's own search; any other form does nothing
+                    new = (request.script_root + "/search") if mode == "site" and kl == "action" else "#"
                 elif name in ("iframe", "frame"):
                     new = val
+                    if mode == "site":
+                        fu = urllib.parse.urljoin(page_url, val)
+                        new = ("%s%sif_/%s" % (WB, ts, fu)) if (urllib.parse.urlsplit(fu).hostname or "").lower() in (HOST, "usip.org") else fu
                 elif name == "script":
                     return ""
                 else:
@@ -528,7 +559,10 @@ def make_rewriter(row, ts, v):
             ds = re.search(r'data-src\s*=\s*"([^"]*)"', new_attrs)
             if ds and not re.search(r'\ssrc\s*=\s*"(?!data:)[^"]+"', " " + new_attrs):
                 new_attrs = re.sub(r'\ssrc\s*=\s*"[^"]*"', "", new_attrs) + ' src="%s"' % ds.group(1)
-        return "<%s%s%s>" % (m.group(1), new_attrs, (" /" if close else ""))
+        out = "<%s%s%s>" % (m.group(1), new_attrs, (" /" if close else ""))
+        if mode == "site" and name == "form":
+            out += '<input type="hidden" name="go" value="site">'  # search results then open inside the rebuilt site
+        return out
 
     def rewrite(s):
         s = re.sub(r"(?is)<script\b[^>]*>.*?</script>", lambda m: m.group(0) if re.search(r'type\s*=\s*["\']application/(ld\+)?json', m.group(0)[:200], re.I) else "", s)
@@ -628,6 +662,142 @@ def serve(path):
     ext = file.rsplit(".", 1)[-1].lower()
     ct = {"pdf": "application/pdf", "css": "text/css", "svg": "image/svg+xml"}.get(ext, (ctype or "").split(";")[0] or None)
     return send_file(file, mimetype=ct, max_age=86400 * 7, download_name=name, as_attachment=False)
+
+
+# ---------------------------------------------------------------- the rebuilt site (/site/)
+# www.usip.org browsed as a website: the old site's own menus, headers and links work, and every link stays inside the copy.
+# Same copies and the same rewriting as /view/, plus a thin "archived copy" banner, a small script of ours that brings back the
+# menus, search box and slider (the old site's own scripts are never run), and a strict content-security policy.
+SITE_CSP = ("default-src 'none'; script-src 'self'; style-src * 'unsafe-inline'; img-src * data: blob:; font-src * data:; "
+            "media-src *; frame-src https:; connect-src 'none'; form-action 'self'; base-uri 'none'; object-src 'none'")
+ERA_LABEL = {"before": "Before Jan 20, 2025", "after": "After Jan 20, 2025", "live": "Live site now"}
+ERA_NOTE = {"before": "from before Jan 20, 2025", "after": "from on or after Jan 20, 2025", "live": "of the live site"}
+
+
+def site_url(path, v=""):
+    """Address of an old page inside the rebuilt site; path is a site path such as /about (encoded or not)."""
+    p = "/" + (path or "").lstrip("/")
+    out = request.script_root + "/site" + urllib.parse.quote(urllib.parse.unquote(p), safe=PATH_SAFE)
+    return out + ("?v=" + v if v and v != "before" else "")
+
+
+app.jinja_env.globals["site_url"] = site_url
+
+SITE_BAR_CSS = """#usip-site-bar,#usip-site-bar *{all:revert;box-sizing:border-box}
+#usip-site-bar{display:block!important;position:relative!important;z-index:2147483000!important;background:#14233a!important;color:#fff!important;font:15px/1.4 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif!important;border-bottom:3px solid #c9a227!important;text-align:left!important;letter-spacing:0!important}
+#usip-site-bar details{display:block!important}
+#usip-site-bar summary{display:flex!important;align-items:center!important;gap:10px!important;padding:6px 14px!important;cursor:pointer!important;list-style:none!important;color:#fff!important;min-height:38px!important}
+#usip-site-bar summary::-webkit-details-marker{display:none!important}
+#usip-site-bar summary:focus-visible{outline:3px solid #c9a227!important;outline-offset:-3px!important}
+#usip-site-bar summary img{display:block!important;width:26px!important;height:26px!important;flex:none!important}
+#usip-site-bar .t{flex:1 1 auto!important;display:block!important;font-weight:500!important}
+#usip-site-bar .t strong{font-weight:700!important}
+#usip-site-bar .chev{flex:none!important;display:block!important;width:10px!important;height:10px!important;border-right:2px solid #fff!important;border-bottom:2px solid #fff!important;transform:rotate(45deg)!important;margin:-4px 4px 0 4px!important;transition:transform .15s!important}
+#usip-site-bar details[open] .chev{transform:rotate(225deg)!important;margin-top:4px!important}
+#usip-site-bar .b{display:inline-block!important;padding:0 9px!important;border-radius:11px!important;font-weight:700!important;font-size:12.5px!important;color:#14233a!important;background:#e6eef7!important;white-space:nowrap!important;margin-left:6px!important}
+#usip-site-bar .b.gone{background:#ffd9d2!important}#usip-site-bar .b.kept{background:#cfeee0!important}#usip-site-bar .b.added,#usip-site-bar .b.addedgone{background:#d8e6ff!important}#usip-site-bar .b.unknown{background:#fbe9b7!important}#usip-site-bar .b.earlier{background:#e4dede!important}
+#usip-site-bar .panel{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))!important;gap:14px 30px!important;background:#fbfaf7!important;color:#14233a!important;padding:16px 20px 12px!important;border-top:1px solid #34425a!important}
+#usip-site-bar .panel p,#usip-site-bar .panel ul{display:block!important;margin:0 0 .6em!important;padding:0!important;color:#14233a!important}
+#usip-site-bar .panel ul{list-style:none!important}#usip-site-bar .panel li{display:block!important;margin:0 0 .35em!important}
+#usip-site-bar .panel .h{font-weight:700!important;font-size:16px!important;margin-bottom:.45em!important}
+#usip-site-bar .panel a{color:#0b4aa2!important;text-decoration:underline!important;font:inherit!important}
+#usip-site-bar .panel a:hover,#usip-site-bar .panel a:focus-visible{background:#14233a!important;color:#fff!important;outline:2px solid #c9a227!important}
+#usip-site-bar .panel .on{display:inline!important;background:#14233a!important;color:#fff!important;border-radius:4px!important;padding:2px 8px!important;font-weight:700!important;box-decoration-break:clone!important}
+#usip-site-bar .panel .off{color:#4f5a68!important}
+#usip-site-bar .panel img{display:inline-block!important;width:34px!important;height:34px!important;vertical-align:middle!important;margin-right:8px!important}
+#usip-site-bar .note{display:block!important;margin:0!important;padding:6px 14px!important;background:#fbe9b7!important;color:#14233a!important;font-size:14px!important}
+#usip-site-bar .fine{display:block!important;grid-column:1/-1!important;font-size:13px!important;color:#4f5a68!important;margin:.2em 0 0!important}
+@media (max-width:520px){#usip-site-bar summary{padding:6px 10px!important}#usip-site-bar .b{margin-left:0!important}}"""
+
+
+def site_bar(row, v, ts, copies, note=""):
+    short, cls, _long = CATS[row["cat"]]
+    root = request.script_root
+    iso = ("%s-%s-%s" % (ts[:4], ts[4:6], ts[6:8])) if ts and len(ts) >= 8 else ""
+    if v == "live":
+        what = "You are viewing the live site’s version of this page, read <time datetime=\"%s\">%s</time>" % (iso, escape(fmt_ts(ts, False)))
+    else:
+        what = "You are viewing an archived version of this page from <time datetime=\"%s\">%s</time>" % (iso, escape(fmt_long(ts)))
+    sw = []
+    for name in ("before", "after", "live"):
+        if name in copies:
+            when = fmt_ts(copies[name][1])
+            if name == v:
+                sw.append('<li><span class="on" aria-current="true">%s · %s</span></li>' % (ERA_LABEL[name], escape(when)))
+            else:
+                sw.append('<li><a href="%s">%s · %s</a></li>' % (escape(site_url(row["path"], name)), ERA_LABEL[name], escape(when)))
+        else:
+            sw.append('<li><span class="off">%s · no copy</span></li>' % ERA_LABEL[name])
+    can_cmp = row["kind"] == "page" and bool((row["has_pre"] and (row["has_post"] or row["has_live"])) or (row["has_post"] and row["has_live"]))
+    orig = orig_url(row)
+    path = row["path"].lstrip("/")
+    return ('<div id="usip-site-bar" role="region" aria-label="About this archived copy"><style>%s</style><details>'
+            '<summary><img src="%s" alt="Internet Archive" width="26" height="26"><span class="t">%s <span class="b %s">%s</span></span><span class="chev" aria-hidden="true"></span></summary>'
+            '<div class="panel">'
+            '<div><p class="h">USIP.org, Rebuilt</p><p>This is a rebuilt copy of www.usip.org. Pages are the Wayback Machine’s saved copies, shown as saved; only the links are changed, so that you stay inside this copy. Scripts from the old site are not run, so some interactive parts may not work.</p>'
+            '<p><a href="%s">About this copy</a> · <a href="https://archive.org/">Internet Archive</a></p></div>'
+            '<div><p class="h">See this page as it was</p><ul>%s</ul>%s</div>'
+            '<div><p class="h">More about this address</p><ul>'
+            '<li><a href="%s">Full history of this address</a></li><li><a href="%s">All its copies in the Wayback Machine</a></li><li><a href="%s">The address on the live site</a></li></ul></div>'
+            '<div><p class="h">USIP.org, Rebuilt explorer</p><ul>'
+            '<li><a href="%s/">Home: before, gone since, added since</a></li><li><a href="%s">Browse the lists</a></li><li><a href="%s">Search the saved pages</a></li></ul></div>'
+            '<p class="fine">Made by Claude, an AI model made by Anthropic, working in Claude Code at the direction of Mark Graham (Internet Archive). Not an official United States Institute of Peace website.</p>'
+            '</div></details>%s</div>') % (
+        SITE_BAR_CSS, escape(root + "/static/internet-archive.png"), what, cls, escape(short),
+        escape(url_for("about")), "".join(sw),
+        ('<p><a href="%s">Compare these copies</a></p>' % escape(url_for("compare", path=path))) if can_cmp else "",
+        escape(url_for("history", path=path)), escape(wb_calendar(row)), escape(orig),
+        escape(root), escape(url_for("browse")), escape(url_for("search")),
+        ('<p class="note" role="status">%s</p>' % escape(note)) if note else "")
+
+
+@app.route("/site/", defaults={"path": ""})
+@app.route("/site/<path:path>")
+def site(path):
+    v = request.args.get("v", "before")
+    v = v if v in ("before", "after", "live") else "before"
+    t = request.args.get("t", "")
+    row = find(path)
+    if not row:
+        return site_missing(path, None, t)
+    copies = copy_rows(row)
+    order = [k for k in ("before", "after", "live") if k in copies]
+    if not order:
+        return site_missing(path, row, t)
+    note = ""
+    if v not in copies:
+        fb = order[0]
+        note = "There is no copy of this page %s, so this is the copy %s (%s)." % (ERA_NOTE[v], ERA_NOTE[fb], fmt_ts(copies[fb][1], False))
+        v = fb
+    file, ts, ctype = copies[v]
+    if row["kind"] == "page" or ctype.lower().startswith("text/html"):
+        s = make_rewriter(row, ts, v, "site")(decode(open(file, "rb").read(), ctype))
+        bar = site_bar(row, v, ts, copies, note)
+        s, n = re.subn(r"(<body[^>]*>)", lambda m: m.group(1) + bar, s, count=1, flags=re.I)
+        if not n:
+            s = bar + s
+        js = '<script src="%s" data-root="%s/site" data-v="%s" defer></script>' % (escape(url_for("static", filename="site.js")), escape(request.script_root), v)
+        s, n = re.subn(r"</body>", lambda m: js + "</body>", s, count=1, flags=re.I)
+        if not n:
+            s += js
+        r = Response(s, mimetype="text/html")
+        r.headers["Cache-Control"] = "public, max-age=600"
+        r.headers["Content-Security-Policy"] = SITE_CSP
+        r.headers["X-Content-Type-Options"] = "nosniff"
+        return r
+    name = urllib.parse.unquote(row["path"].rsplit("/", 1)[-1]) or None
+    ext = file.rsplit(".", 1)[-1].lower()
+    ct = {"pdf": "application/pdf", "css": "text/css", "svg": "image/svg+xml"}.get(ext, (ctype or "").split(";")[0] or None)
+    return send_file(file, mimetype=ct, max_age=86400 * 7, download_name=name, as_attachment=False)
+
+
+def site_missing(path, row, t):
+    """The rebuilt site holds no copy of this address: say so, and offer the Wayback Machine, the live site and the search."""
+    p = "/" + path.lstrip("/")
+    target = "https://%s%s" % (HOST, urllib.parse.quote(urllib.parse.unquote(p), safe=PATH_SAFE + "%"))
+    ts = t if re.fullmatch(r"\d{8,14}", t or "") else (row["last_ok_pre"] if row and row["last_ok_pre"] else row["last_ok"] if row and row["last_ok"] else "2025")
+    return render_template("site_missing.html", row=row, path=p, target=target, wb_near="%s%s/%s" % (WB, ts, target),
+                           wb_cal="https://web.archive.org/web/*/" + target, near=fmt_ts(ts, False) if len(ts) >= 8 else ""), 404
 
 
 def to_wayback(path, t, row=None):
@@ -744,7 +914,7 @@ def sitemap():
 @app.route("/sitemap-main.xml")
 def sitemap_main():
     base = request.host_url.rstrip("/") + request.script_root
-    urls = [base + "/", base + "/about"] + [base + url_for("browse", show=s) for s in SHOW] + [base + url_for("tree")]
+    urls = [base + "/", base + "/about", base + "/site/"] + [base + url_for("browse", show=s) for s in SHOW] + [base + url_for("tree")]
     return Response('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n%s</urlset>\n' % "".join("<url><loc>%s</loc></url>\n" % escape(u) for u in urls), mimetype="application/xml")
 
 

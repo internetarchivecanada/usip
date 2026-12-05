@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Not in this copy · USIP.org, Rebuilt{% endblock %}
+{% block main %}
+<h1>This page is not in the rebuilt copy</h1>
+<p class="muted" style="overflow-wrap:anywhere">Address on the original site: <code>{{ path|unq }}</code></p>
+{% if row %}
+<p class="lede" style="font-size:1.1rem">The catalogue lists this address, but we have not made our own copy of it yet{% if row.alias_of %} (it shares a copy with another address that has not been copied either){% endif %}. The Wayback Machine may hold copies of it.</p>
+{% else %}
+<p class="lede" style="font-size:1.1rem">The Wayback Machine’s index of www.usip.org, which we read on December 3, 2026, lists no copy of this address that loaded normally. It may never have been saved, or it may have been saved only as a forward or an error page.</p>
+{% endif %}
+<p>
+  <a class="btn" href="{{ wb_near }}">Try the Wayback Machine’s copy{% if near %} near {{ near }}{% endif %}</a>
+  <a class="btn sec" href="{{ wb_cal }}">All its copies in the Wayback Machine</a>
+  <a class="btn sec" href="{{ target }}">The address on the live site</a>
+</p>
+<p>Or <a href="{{ site_url('/') }}">go to the rebuilt site’s home page</a>, <a href="{{ url_for('search') }}">search the saved pages</a>{% if row %}, or <a href="{{ url_for('history', path=row.path.lstrip('/')) }}">see what is known about this address</a>{% endif %}.</p>
+{% endblock %}

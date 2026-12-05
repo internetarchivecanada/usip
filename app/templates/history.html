@@ -11,6 +11,7 @@
 {% if copies.get('after') %}<a class="btn sec" href="{{ url_for('view', path=r.path.lstrip('/'), v='after') }}">Newest copy after Jan 20, 2025 ({{ copies['after'][1]|d }})</a>{% endif %}
 {% if copies.get('live') %}<a class="btn sec" href="{{ url_for('view', path=r.path.lstrip('/'), v='live') }}">The live site's page ({{ copies['live'][1]|d }})</a>{% endif %}
 {% if can_compare %}<a class="btn sec" href="{{ url_for('compare', path=r.path.lstrip('/')) }}">Compare the copies</a>{% endif %}
+{% if copies %}<a class="btn sec" href="{{ site_url(r.path, 'before' if copies.get('before') else 'after' if copies.get('after') else 'live') }}">Open in the rebuilt site</a>{% endif %}
 <a class="btn sec" href="{{ cal }}">All copies in the Wayback Machine</a>
 </p>
 {% if not copies %}<p class="note">Our own copy of this {{ KIND_LABEL[r.kind]|lower }} has not been made yet{% if r.alias_of and canon %} (it shares its copy with <a href="{{ url_for('history', path=canon.path.lstrip('/')) }}">{{ canon.path|unq }}</a>){% endif %}. The Wayback Machine link above opens its copies.</p>{% endif %}

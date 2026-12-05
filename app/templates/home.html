@@ -2,6 +2,13 @@
 {% block main %}
 <h1>USIP.org, Rebuilt</h1>
 <p class="lede">See what www.usip.org said before January 20, 2025, what has gone from it since, and what has been added. The Wayback Machine saved these pages; the live site was read on {{ lv.read|dp if lv.read else 'a recent day' }} to see what is there today.</p>
+<section class="cta" aria-labelledby="cta-h">
+  <h2 id="cta-h">Browse www.usip.org as a website</h2>
+  <p>Open the rebuilt site and click around it with the old site’s own menus, header and links. Every page is the Wayback Machine’s saved copy, and a thin bar at the top of each page says when it was saved and whether it is still on the live site.</p>
+  <p><a class="btn" href="{{ site_url('/') }}">Browse the site as it was before Jan 20, 2025</a>
+  <a class="btn sec" href="{{ site_url('/', 'after') }}">Browse the copies saved since Jan 20, 2025</a>
+  <a class="btn sec" href="{{ site_url('/', 'live') }}">Browse the live site’s pages</a></p>
+</section>
 <form class="searchbox" role="search" action="{{ url_for('search') }}" method="get">
   <label for="q" style="position:absolute;width:1px;height:1px;overflow:hidden">Search the saved pages</label>
   <input id="q" type="search" name="q" placeholder="Search every saved page and PDF" autocomplete="off">

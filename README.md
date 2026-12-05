@@ -35,6 +35,17 @@ Re-running `catalogue.py` starts the catalogue over; run `live.py apply` and `sy
 A copy is rejected unless it looks whole: a page must end with a closing tag, not be cut at 1 MiB and not be a bot-check page; a PDF
 must end with `%%EOF`. Then the next newest working capture of the same address is tried.
 
+## The rebuilt site (`/site/`)
+
+`/site/<path>` shows an address as a website: the old pages' own menus and links work, every link stays inside the copy, and a thin
+banner (a `<details>` element, so it works without scripts) says which copy it is and whether the address is on the live site.
+`?v=before|after|live` picks the copy (default: the newest before January 20, 2025). It uses the same copies and the same link
+rewriting as `/view/` (`make_rewriter(..., mode="site")`). The old site's scripts are never run: pages carry a strict
+content-security policy (`script-src 'self'`), inline event handlers are removed, and `app/static/site.js` brings back the hamburger
+menu (its second level is read from the JSON the old page carried), the search panel and the home-page slider. A search box on an
+old page submits to this site's search with `go=site`, so results open in the rebuilt site. An address with no copy shows a notice
+(`site_missing.html`) with links to the Wayback Machine and the live site.
+
 ## How to use it
 
 Run the site on your own Mac with a data folder:
