@@ -754,8 +754,10 @@ body :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outlin
 #usip-site-bar .fine{display:block!important;grid-column:1/-1!important;font-size:13px!important;color:#4f5a68!important;margin:.2em 0 0!important}
 #usip-site-bar .sw{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:4px 14px!important;background:#fbfaf7!important;color:#14233a!important;padding:6px 14px!important;border-top:1px solid #34425a!important;font-size:14px!important}
 #usip-site-bar .sw .home{font-weight:700!important;margin-right:6px!important}
-#usip-site-bar summary .logo{display:block!important;flex:none!important;line-height:0!important}
-#usip-site-bar summary .logo:focus-visible{outline:3px solid #c9a227!important;outline-offset:2px!important}
+#usip-site-bar>.logo{position:absolute!important;left:14px!important;top:6px!important;z-index:2!important;display:block!important;width:26px!important;height:26px!important;line-height:0!important}
+#usip-site-bar>.logo img{display:block!important;width:26px!important;height:26px!important}
+#usip-site-bar>.logo:focus-visible{outline:3px solid #c9a227!important;outline-offset:2px!important}
+#usip-site-bar summary .sp{display:block!important;flex:none!important;width:26px!important;height:26px!important}
 #usip-site-bar .sw .lbl{font-weight:700!important;color:#14233a!important}
 #usip-site-bar .sw ul{display:flex!important;flex-wrap:wrap!important;gap:4px 14px!important;list-style:none!important;margin:0!important;padding:0!important}
 #usip-site-bar .sw li{display:block!important;margin:0!important}
@@ -764,7 +766,7 @@ body :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outlin
 #usip-site-bar .sw .on{display:inline!important;background:#14233a!important;color:#fff!important;border-radius:4px!important;padding:2px 8px!important;font-weight:700!important}
 #usip-site-bar .sw .today{margin-left:auto!important;color:#14233a!important}#usip-site-bar .sw .today .b{margin-left:2px!important}
 #usip-site-bar .sw .off{color:#4f5a68!important}
-@media (max-width:520px){#usip-site-bar summary{padding:6px 10px!important}#usip-site-bar .b{margin-left:0!important;white-space:normal!important}#usip-site-bar .t{min-width:0!important}}"""
+@media (max-width:520px){#usip-site-bar>.logo{left:10px!important}#usip-site-bar summary{padding:6px 10px!important}#usip-site-bar .b{margin-left:0!important;white-space:normal!important}#usip-site-bar .t{min-width:0!important}}"""
 
 
 def site_bar(row, v, ts, copies, note=""):
@@ -791,7 +793,7 @@ def site_bar(row, v, ts, copies, note=""):
     orig = orig_url(row)
     path = row["path"].lstrip("/")
     return ('<div id="usip-site-bar" role="region" aria-label="About this archived copy"><style>%s</style>'
-            '<details><summary><a class="logo" href="%s/"><img src="%s" alt="Internet Archive. Go to the USIP.org, Rebuilt explorer home page" width="26" height="26"></a><span class="t">%s</span><span class="chev" aria-hidden="true"></span></summary>'
+            '<a class="logo" href="%s/"><img src="%s" alt="Internet Archive. Go to the USIP.org, Rebuilt explorer home page" width="26" height="26"></a><details><summary><span class="sp" aria-hidden="true"></span><span class="t">%s</span><span class="chev" aria-hidden="true"></span></summary>'
             '<div class="panel">'
             '<div><p class="h">USIP.org, Rebuilt</p><p>This is a rebuilt copy of www.usip.org. Pages are the Wayback Machine’s saved copies, shown as saved; only the links are changed, so that you stay inside this copy. Scripts from the old site are not run, so some interactive parts may not work.</p>'
             '<p><a href="%s">About this copy</a> · <a href="https://archive.org/">Internet Archive</a></p></div>'
