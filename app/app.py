@@ -715,7 +715,8 @@ def site_url(path, v=""):
 
 app.jinja_env.globals["site_url"] = site_url
 
-SITE_BAR_CSS = """body :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #14233a!important;outline-offset:2px!important;box-shadow:0 0 0 6px #fff!important}
+SITE_BAR_CSS = """body :is(p,blockquote,dd,.meta,.wysiwyg,.field,.usip-video) a:not(:is(nav,header,footer) a):not([class*="btn"],[class*="button"],[role="button"]){text-decoration:underline!important}
+body :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #14233a!important;outline-offset:2px!important;box-shadow:0 0 0 6px #fff!important}
 #usip-site-bar,#usip-site-bar *{all:revert;box-sizing:border-box}
 #usip-site-bar{display:block!important;position:relative!important;z-index:2147483000!important;background:#14233a!important;color:#fff!important;font:15px/1.4 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif!important;border-bottom:3px solid #c9a227!important;text-align:left!important;letter-spacing:0!important}
 #usip-site-bar details{display:block!important}
