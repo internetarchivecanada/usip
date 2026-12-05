@@ -1,11 +1,13 @@
 # Security and accessibility checks
 
-**Status: not passing.** 1 of 3 checks have open items. Each one below has a recommended fix. Make the fixes, then re-run the explorer-checks skill. This file is replaced on every run.
+**Status: passing.** All three checks passed on 2026-12-05 at commit `3436bf6eda`. Nothing is open. Advisory items below are optional.
+
+> The checkout had uncommitted changes when this ran, so it describes a working tree, not a commit.
 
 | | |
 |---|---|
 | Explorer | https://github.com/internetarchivecanada/usip |
-| Commit | `2452530744` on `explorer-checks` |
+| Commit | `3436bf6eda` on `explorer-checks` |
 | Date | 2026-12-05 |
 | Pages checked | `./`, `site/`, `site/about`, `site/experts` |
 | Served from | http://127.0.0.1:8477/ |
@@ -22,7 +24,16 @@
 |---|---|---:|---:|---:|
 | Code validity | Pass | 0 | 0 | 28 |
 | Code security | Pass | 0 | 0 | 10 |
-| Accessibility (WCAG 2.2 AA) | **Not passing** | 3 | 0 | 16 |
+| Accessibility (WCAG 2.2 AA) | Pass | 0 | 0 | 16 |
+
+## Standards met
+
+Checked December 5, 2026 at commit `3436bf6eda`, on the pages listed above:
+
+- **WCAG 2.2 Level AA**: every Level A and AA success criterion, by automated tests and a manual review of each criterion (checklists under each check below).
+- **WCAG 2.1 Level AA** and **WCAG 2.0 Level AA**, which WCAG 2.2 includes. 4.1.1 Parsing, dropped from 2.2 but still in 2.0 and 2.1, is covered by the code validity check (no HTML parse errors, no duplicate ids).
+- These are the web content requirements of **Section 508** (US federal; WCAG 2.0 AA) and **EN 301 549** clause 9 (WCAG 2.1 AA).
+- Security was checked against the OWASP Top 10:2025 risks and ASVS 5.0.0 chapters that apply to an explorer; each finding and checklist item names its category. That is not an ASVS verification at any level.
 
 ## What a pass means
 
@@ -79,8 +90,8 @@ No open items.
 | `S-bfef50` | Possible SQL injection vector through string-based query construction. | `app/app.py:328` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
 | `S-32f196` | Possible SQL injection vector through string-based query construction. | `app/app.py:329` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
 | `S-cca9cd` | Potential XSS with ``markupsafe.Markup`` detected. Do not use ``Markup`` on untrusted data. | `app/app.py:333` | Markup is applied after escape(): the text is HTML-escaped first, then only the two private marker characters \x01 and \x02 that the full-text query itself inserts are turned into <mark> tags. |
-| `S-2d62d1` | Potential XSS with ``markupsafe.Markup`` detected. Do not use ``Markup`` on untrusted data. | `app/app.py:890` | Every segment is either escape() output or Markup('<del>%s</del>') % words, which escapes its argument; only the <br> replacement is added to markup that is already escaped. |
-| `S-0e4396` | Possible SQL injection vector through string-based query construction. | `app/app.py:904` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
+| `S-2d62d1` | Potential XSS with ``markupsafe.Markup`` detected. Do not use ``Markup`` on untrusted data. | `app/app.py:893` | Every segment is either escape() output or Markup('<del>%s</del>') % words, which escapes its argument; only the <br> replacement is added to markup that is already escaped. |
+| `S-0e4396` | Possible SQL injection vector through string-based query construction. | `app/app.py:907` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
 | `S-d26d95` | Possible SQL injection vector through string-based query construction. | `tools/catalogue.py:41` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
 | `S-d077f5` | Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected. | `tools/cdx_pull.py:18` | Offline build tool, not served; the URL is built from a constant https://web.archive.org prefix and the command-line arguments of whoever runs it. |
 | `S-8c37a8` | Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected. | `tools/wbpeek.py:9` | Offline build tool, not served; the URL is built from a constant https://web.archive.org prefix and the command-line arguments of whoever runs it. |
@@ -89,56 +100,16 @@ No open items.
 
 ## Accessibility (WCAG 2.2 AA)
 
-### `A-fe5382` Links must be distinguishable without relying on color
+No open items.
 
-- **Must fix** · found by axe-core 4.14.1 · WCAG 1.4.1
-- **Where:** `/site/about link-in-text-block`
-
-```text
-1 element(s): .usip-video > a
-Fix any of the following:
-  The link has insufficient color contrast of 2.81:1 with the surrounding text. (Minimum contrast is 3:1, link text: #3aacfe, surrounding text: #4a5c69)
-  The link has no styling (such as underline) to distinguish it from the surrounding text
-```
-
-**Recommended fix:** Ensure links are distinguished from surrounding text in a way that does not rely on color See https://dequeuniversity.com/rules/axe/4.14/link-in-text-block?application=axeAPI
-
-### `A-4f3ab6` Links must be distinguishable without relying on color
-
-- **Must fix** · found by axe-core 4.14.1 · WCAG 1.4.1
-- **Where:** `/site/experts link-in-text-block`
-
-```text
-2 element(s): .box__body > .meta > a:nth-child(2); .box__body > .meta > a:nth-child(6)
-Fix any of the following:
-  Element's contrast ratio could not be determined because of element overlap
-
-Review: Links inside body text on the saved pages rely on colour alone (2.81:1 against the text). It is the old site's own stylesheet; underlining them would change how a saved page looks, so it stays open for the owner. Fix: in the bar's style element add .wysiwyg a,main p a,main li a{text-decoration:underline}.
-```
-
-**Recommended fix:** Ensure links are distinguished from surrounding text in a way that does not rely on color See https://dequeuniversity.com/rules/axe/4.14/link-in-text-block?application=axeAPI
-
-### `A-485b68` <ul> and <ol> must only directly contain <li>, <script> or <template> elements
-
-- **Must fix** · found by axe-core 4.14.1 · WCAG 1.3.1
-- **Where:** `/site/experts list`
-
-```text
-1 element(s): nav[aria-labelledby="pagination-heading"] > .pager__items.js-pager__items
-Fix all of the following:
-  List element has direct children that are not allowed: [role=presentation]
-```
-
-**Recommended fix:** Ensure that lists are structured correctly See https://dequeuniversity.com/rules/axe/4.14/list?application=axeAPI
-
-<details><summary>Manual checklist (43 pass, 1 fail, 4 n/a)</summary>
+<details><summary>Manual checklist (44 pass, 0 fail, 4 n/a)</summary>
 
 | Item | Result | Note |
 |---|---|---|
 | 1.1.1 Non-text content | pass | Slide-navigation links are now named by site.js (Slide 1, 2, …); the archive bar logo has alt text. |
 | 1.3.1 Info and relationships | pass | Archive bar is a labelled region with a details/summary; notice page has one h1. The saved pages' own heading order is as saved. |
 | 1.3.2 Meaningful sequence | pass | Bar comes first in the document and reads in order; the saved pages keep their own order. |
-| 1.4.1 Use of color | fail | On saved pages, links inside text rely on colour alone (axe link-in-text-block, 2.81:1); the old site's style. In the bar the current copy is bold on a dark chip and the status is written out. |
+| 1.4.1 Use of color | pass | Links inside text on saved pages are underlined; in the bar the current copy is bold on a dark chip and the others are underlined links. |
 | 1.4.11 Non-text contrast | pass | Bar focus ring and chevron are 3:1 or more against their backgrounds. |
 | 1.4.4 Resize text / 1.4.12 Text spacing | pass | Bar and notice use relative text; the automated reflow check at 320 px passed; saved pages reflow as the old site did. |
 | 1.4.10 Reflow | pass | Checked at 375 px by hand (bar, panel, menu, notice page) and by the script at 320 px. |
@@ -186,21 +157,22 @@ Fix all of the following:
 
 </details>
 
-<details><summary>Cleared on review (3)</summary>
+<details><summary>Cleared on review (4)</summary>
 
 | Id | Item | Where | Why cleared |
 |---|---|---|---|
 | `A-ed2211` | Elements must meet minimum color contrast ratio thresholds | `/site/ color-contrast` | The archive bar's own text was worked out by hand: white on #14233a is about 15:1; #14233a on its pale chips and on #fbfaf7 is above 12:1; panel links #0b4aa2 on #fbfaf7 about 7:1. axe could not determine the background of the rest because they belong to the saved page (hero images and gradients of  |
 | `A-ba9c11` | Elements must meet minimum color contrast ratio thresholds | `/site/about color-contrast` | The archive bar's own text was worked out by hand: white on #14233a is about 15:1; #14233a on its pale chips and on #fbfaf7 is above 12:1; panel links #0b4aa2 on #fbfaf7 about 7:1. axe could not determine the background of the rest because they belong to the saved page (hero images and gradients of  |
 | `A-0ad4d6` | Elements must meet minimum color contrast ratio thresholds | `/site/experts color-contrast` | The archive bar's own text was worked out by hand: white on #14233a is about 15:1; #14233a on its pale chips and on #fbfaf7 is above 12:1; panel links #0b4aa2 on #fbfaf7 about 7:1. axe could not determine the background of the rest because they belong to the saved page (hero images and gradients of  |
+| `A-4f3ab6` | Links must be distinguishable without relying on color | `/site/experts link-in-text-block` | Links inside text on saved pages are now underlined (computed style checked on /site/about, /site/experts and /site/); axe could only say the colour contrast was undetermined because of element overlap, and the underline satisfies WCAG 1.4.1 on its own. |
 
 </details>
 
 ## Fixed since the last run
 
-- `V-1edf14` JavaScript exception on load
-- `V-358709` JavaScript console on load
-- `V-670c99` Saved video embeds load the Wayback Machine's replay of the old site's trackers
+- `A-485b68` <ul> and <ol> must only directly contain <li>, <script> or <template> elements
+- `A-4f3ab6` Links must be distinguishable without relying on color
+- `A-fe5382` Links must be distinguishable without relying on color
 
 ## Advisory (54)
 
@@ -263,4 +235,4 @@ Optional. These items never block a pass.
 | `A-ba9d26` | accessibility | All page content should be contained by landmarks | `/site/experts region` |  | Ensure all page content is contained by landmarks See https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI |
 | `A-c797ff` | accessibility | Elements should not have tabindex greater than zero | `/site/experts tabindex` |  | Ensure tabindex attribute values are not greater than 0 See https://dequeuniversity.com/rules/axe/4.14/tabindex?application=axeAPI |
 
-<!-- explorer-checks:state {"passing": false, "date": "2026-12-05", "commit": "736d458afd2642abd74ff113ba4db01d862b8354", "open": ["A-485b68", "A-4f3ab6", "A-fe5382"], "titles": {"A-fe5382": "Links must be distinguishable without relying on color", "A-485b68": "<ul> and <ol> must only directly contain <li>, <script> or <template> elements", "A-4f3ab6": "Links must be distinguishable without relying on color"}} -->
+<!-- explorer-checks:state {"passing": true, "date": "2026-12-05", "commit": "3436bf6edacdd19f12a03e273867e203ee8faa3d", "open": [], "titles": {}} -->
