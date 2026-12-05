@@ -1,12 +1,12 @@
 # Security and accessibility checks
 
-**Status: not passing.** 2 of 3 checks have open items. Each one below has a recommended fix. Make the fixes, then re-run the explorer-checks skill. This file is replaced on every run.
+**Status: not passing.** 1 of 3 checks have open items. Each one below has a recommended fix. Make the fixes, then re-run the explorer-checks skill. This file is replaced on every run.
 
 | | |
 |---|---|
 | Explorer | https://github.com/internetarchivecanada/usip |
-| Commit | `44c7afff51` on `explorer-checks` |
-| Date | 2026-12-04 |
+| Commit | `2452530744` on `explorer-checks` |
+| Date | 2026-12-05 |
 | Pages checked | `./`, `site/`, `site/about`, `site/experts` |
 | Served from | http://127.0.0.1:8477/ |
 | Live site (headers) | https://wayback-labs.sf.archive.org/usip/ |
@@ -20,9 +20,9 @@
 
 | Check | Result | Must fix | Needs review | Advisory |
 |---|---|---:|---:|---:|
-| Code validity | **Not passing** | 3 | 0 | 30 |
-| Code security | Pass | 0 | 0 | 11 |
-| Accessibility (WCAG 2.2 AA) | **Not passing** | 2 | 0 | 16 |
+| Code validity | Pass | 0 | 0 | 28 |
+| Code security | Pass | 0 | 0 | 10 |
+| Accessibility (WCAG 2.2 AA) | **Not passing** | 3 | 0 | 16 |
 
 ## What a pass means
 
@@ -30,38 +30,7 @@ Each check combines automated tools with a review of the code and pages against 
 
 ## Code validity
 
-### `V-358709` JavaScript console on load
-
-- **Must fix** · found by chromium
-- **Where:** `/site/about`
-
-```text
-Failed to load resource: the server responded with a status of 404 ()
-```
-
-**Recommended fix:** Fix the error; it may leave part of the page unrendered for every visitor.
-
-### `V-1edf14` JavaScript exception on load
-
-- **Must fix** · found by chromium
-- **Where:** `/site/about`
-
-```text
-Unexpected end of input
-```
-
-**Recommended fix:** Fix the error; it may leave part of the page unrendered for every visitor.
-
-### `V-670c99` Saved video embeds load the Wayback Machine's replay of the old site's trackers
-
-- **Must fix** · found by review
-- **Where:** `/site/about (iframe to web.archive.org oembed)`
-
-```text
-Inside the Wayback-replayed frame, calls to googletagmanager and facebook pixel return 404 and one script throws; they log console errors on the page. They run on web.archive.org, not on this site, and change nothing a visitor sees.
-```
-
-**Recommended fix:** Optional: replace saved oembed iframes with a plain link to the video, so no tracker replay loads at all; the owner decides whether embedded video should stay.
+No open items.
 
 ## Code security
 
@@ -110,8 +79,8 @@ No open items.
 | `S-bfef50` | Possible SQL injection vector through string-based query construction. | `app/app.py:328` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
 | `S-32f196` | Possible SQL injection vector through string-based query construction. | `app/app.py:329` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
 | `S-cca9cd` | Potential XSS with ``markupsafe.Markup`` detected. Do not use ``Markup`` on untrusted data. | `app/app.py:333` | Markup is applied after escape(): the text is HTML-escaped first, then only the two private marker characters \x01 and \x02 that the full-text query itself inserts are turned into <mark> tags. |
-| `S-2d62d1` | Potential XSS with ``markupsafe.Markup`` detected. Do not use ``Markup`` on untrusted data. | `app/app.py:861` | Every segment is either escape() output or Markup('<del>%s</del>') % words, which escapes its argument; only the <br> replacement is added to markup that is already escaped. |
-| `S-0e4396` | Possible SQL injection vector through string-based query construction. | `app/app.py:875` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
+| `S-2d62d1` | Potential XSS with ``markupsafe.Markup`` detected. Do not use ``Markup`` on untrusted data. | `app/app.py:890` | Every segment is either escape() output or Markup('<del>%s</del>') % words, which escapes its argument; only the <br> replacement is added to markup that is already escaped. |
+| `S-0e4396` | Possible SQL injection vector through string-based query construction. | `app/app.py:904` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
 | `S-d26d95` | Possible SQL injection vector through string-based query construction. | `tools/catalogue.py:41` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
 | `S-d077f5` | Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected. | `tools/cdx_pull.py:18` | Offline build tool, not served; the URL is built from a constant https://web.archive.org prefix and the command-line arguments of whoever runs it. |
 | `S-8c37a8` | Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected. | `tools/wbpeek.py:9` | Offline build tool, not served; the URL is built from a constant https://web.archive.org prefix and the command-line arguments of whoever runs it. |
@@ -119,6 +88,20 @@ No open items.
 </details>
 
 ## Accessibility (WCAG 2.2 AA)
+
+### `A-fe5382` Links must be distinguishable without relying on color
+
+- **Must fix** · found by axe-core 4.14.1 · WCAG 1.4.1
+- **Where:** `/site/about link-in-text-block`
+
+```text
+1 element(s): .usip-video > a
+Fix any of the following:
+  The link has insufficient color contrast of 2.81:1 with the surrounding text. (Minimum contrast is 3:1, link text: #3aacfe, surrounding text: #4a5c69)
+  The link has no styling (such as underline) to distinguish it from the surrounding text
+```
+
+**Recommended fix:** Ensure links are distinguished from surrounding text in a way that does not rely on color See https://dequeuniversity.com/rules/axe/4.14/link-in-text-block?application=axeAPI
 
 ### `A-4f3ab6` Links must be distinguishable without relying on color
 
@@ -203,38 +186,23 @@ Fix all of the following:
 
 </details>
 
-<details><summary>Cleared on review (5)</summary>
+<details><summary>Cleared on review (3)</summary>
 
 | Id | Item | Where | Why cleared |
 |---|---|---|---|
 | `A-ed2211` | Elements must meet minimum color contrast ratio thresholds | `/site/ color-contrast` | The archive bar's own text was worked out by hand: white on #14233a is about 15:1; #14233a on its pale chips and on #fbfaf7 is above 12:1; panel links #0b4aa2 on #fbfaf7 about 7:1. axe could not determine the background of the rest because they belong to the saved page (hero images and gradients of  |
 | `A-ba9c11` | Elements must meet minimum color contrast ratio thresholds | `/site/about color-contrast` | The archive bar's own text was worked out by hand: white on #14233a is about 15:1; #14233a on its pale chips and on #fbfaf7 is above 12:1; panel links #0b4aa2 on #fbfaf7 about 7:1. axe could not determine the background of the rest because they belong to the saved page (hero images and gradients of  |
-| `A-84d884` | Frames should be tested with axe-core | `/site/about frame-tested` | The frame is the Wayback Machine's replay of the old page's saved video, on another origin axe cannot enter; the frame has a title. Same content as before. |
-| `A-6ab0a9` | Focused elements look the same as unfocused ones | `/site/about` | Only the saved video's frame; it has a title and its focus is inside the frame's own page. Every link and button on the page now shows the new focus ring (checked in the browser). |
 | `A-0ad4d6` | Elements must meet minimum color contrast ratio thresholds | `/site/experts color-contrast` | The archive bar's own text was worked out by hand: white on #14233a is about 15:1; #14233a on its pale chips and on #fbfaf7 is above 12:1; panel links #0b4aa2 on #fbfaf7 about 7:1. axe could not determine the background of the rest because they belong to the saved page (hero images and gradients of  |
 
 </details>
 
 ## Fixed since the last run
 
-- `A-1d4fa8` Links must have discernible text
-- `A-8073d2` Focused elements look the same as unfocused ones
-- `A-aff107` Links must be distinguishable without relying on color
-- `A-c44193` Focused elements look the same as unfocused ones
-- `A-c59d7f` Saved pages show no focus indicator and links in text rely on colour
-- `S-bbbacd` String rendered as markup or code (innerHTML)
-- `S-fe2b34` Menu addresses from the saved page are not limited to http(s) or site paths
-- `V-209897` JavaScript console on load
-- `V-225515` JavaScript console on load
-- `V-2eb6dd` JavaScript console on load
-- `V-45e003` JavaScript console on load
-- `V-a3fbb2` The content-security policy blocks the studio's own page-view script, so every /site/ page logs 3 console errors
-- `V-b005f6` JavaScript console on load
-- `V-ce03e7` JavaScript console on load
-- `V-eafcb6` Request failed (HTTP 404): /usip/site/no-such-page
-- `V-fba689` JavaScript console on load
+- `V-1edf14` JavaScript exception on load
+- `V-358709` JavaScript console on load
+- `V-670c99` Saved video embeds load the Wayback Machine's replay of the old site's trackers
 
-## Advisory (57)
+## Advisory (54)
 
 Optional. These items never block a pass.
 
@@ -281,9 +249,6 @@ Optional. These items never block a pass.
 | `A-5b7c80` | accessibility | Landmarks should have a unique role or role/label/title (i.e. accessible name) combination | `/site/ landmark-unique` |  | Ensure landmarks are unique See https://dequeuniversity.com/rules/axe/4.14/landmark-unique?application=axeAPI |
 | `A-e558d2` | accessibility | All page content should be contained by landmarks | `/site/ region` |  | Ensure all page content is contained by landmarks See https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI |
 | `A-e215f2` | accessibility | Elements should not have tabindex greater than zero | `/site/ tabindex` |  | Ensure tabindex attribute values are not greater than 0 See https://dequeuniversity.com/rules/axe/4.14/tabindex?application=axeAPI |
-| `V-9bd1ea` | validity | Request failed (HTTP 404): https://web.archive.org/web/20250114192723js_/https://www.googletagmanager.com/gtag/js?id=G-L2CHMQHTLG&l=dataLayer&cx=c&gtm=45He51e0h2v71428816za200 | `/site/about` |  | A third-party resource failed; check it is still served, or vendor it. |
-| `V-d67de5` | validity | Request failed (HTTP 404): https://web.archive.org/web/20250114192735/https://www.facebook.com/tr/?id=289839664888464&ev=PageView&dl=https%3A%2F%2Fwww.usip.org%2Fmedia%2Foembed%3Furl%3Dhttps%253A%2F%2 | `/site/about` |  | A third-party resource failed; check it is still served, or vendor it. |
-| `S-bd4a37` | security | Page contacts a third party: web-static.archive.org | `/site/about` | ASVS V3 | Every visitor's IP address and the page they are on go to this host. Serve the file from the explorer itself (fonts and libraries can be vendored), or keep it and say so in the review. |
 | `S-1f270d` | security | Page contacts a third party: web.archive.org | `/site/about` | ASVS V3 | Every visitor's IP address and the page they are on go to this host. Serve the file from the explorer itself (fonts and libraries can be vendored), or keep it and say so in the review. |
 | `A-1ee6e7` | accessibility | Contentinfo landmark should not be contained in another landmark | `/site/about landmark-contentinfo-is-top-level` |  | Ensure the contentinfo landmark is at top level See https://dequeuniversity.com/rules/axe/4.14/landmark-contentinfo-is-top-level?application=axeAPI |
 | `A-bc0e3b` | accessibility | Document should not have more than one contentinfo landmark | `/site/about landmark-no-duplicate-contentinfo` |  | Ensure the document has at most one contentinfo landmark See https://dequeuniversity.com/rules/axe/4.14/landmark-no-duplicate-contentinfo?application=axeAPI |
@@ -298,4 +263,4 @@ Optional. These items never block a pass.
 | `A-ba9d26` | accessibility | All page content should be contained by landmarks | `/site/experts region` |  | Ensure all page content is contained by landmarks See https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI |
 | `A-c797ff` | accessibility | Elements should not have tabindex greater than zero | `/site/experts tabindex` |  | Ensure tabindex attribute values are not greater than 0 See https://dequeuniversity.com/rules/axe/4.14/tabindex?application=axeAPI |
 
-<!-- explorer-checks:state {"passing": false, "date": "2026-12-04", "commit": "44c7afff51c90a9109afbde9f77c74a8e6329ca7", "open": ["A-485b68", "A-4f3ab6", "V-1edf14", "V-358709", "V-670c99"], "titles": {"V-358709": "JavaScript console on load", "V-1edf14": "JavaScript exception on load", "A-485b68": "<ul> and <ol> must only directly contain <li>, <script> or <template> elements", "A-4f3ab6": "Links must be distinguishable without relying on color", "V-670c99": "Saved video embeds load the Wayback Machine's replay of the old site's trackers"}} -->
+<!-- explorer-checks:state {"passing": false, "date": "2026-12-05", "commit": "736d458afd2642abd74ff113ba4db01d862b8354", "open": ["A-485b68", "A-4f3ab6", "A-fe5382"], "titles": {"A-fe5382": "Links must be distinguishable without relying on color", "A-485b68": "<ul> and <ol> must only directly contain <li>, <script> or <template> elements", "A-4f3ab6": "Links must be distinguishable without relying on color"}} -->
