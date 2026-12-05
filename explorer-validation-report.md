@@ -1,23 +1,23 @@
 # Explorer validation report: USIP.org, Rebuilt
 
-Live: https://wayback-labs.sf.archive.org/usip/ · Repository: internetarchivecanada/usip · Commit dfe016f · 2026-12-04
-Pages: explorer home, /site/, /site/about/leadership, /site/no-such-page, search, About, a history page.
+Live: https://wayback-labs.sf.archive.org/usip/ · Repository: internetarchivecanada/usip · Commit 3b93710 · 2026-12-04
+Pages: explorer home, /site/, /site/about, /site/experts (the deliberate 404 notice page was tested by hand).
 
 | Category | Must fix | Issues filed |
 |---|---:|---|
-| Accessibility | 5 | none filed |
-| Security | 2 | none filed |
-| Code validity | 9 | none filed |
+| Accessibility | 2 | none filed |
+| Security | 0 | none filed |
+| Code validity | 3 | none filed |
 | Best practices: missing element | not checked (design checker not run) | |
 
-## Findings that are ours to fix
-- Security: menu addresses in `site.js` are not limited to http(s)/site paths (defence in depth; CSP already blocks script). Fix in `inSite()`.
-- Code validity: the CSP on `/site/` pages blocks the studio's own page-view script (3 console errors per page). Fix: allow its hash and `connect-src 'self'`, after confirming with Mike McCabe that the snippet is stable.
-- Accessibility: slide-navigation links of the saved home page have no name (fix in `site.js`); the old site's links and the slider buttons show no focus (one CSS rule in the bar).
+## Fixed in this run (commit 3b93710)
+- Security: `inSite()` in `site.js` now returns only a site path, an http(s) address or `#`.
+- Code validity: the CSP on `/site/` allows the studio's page-view script by hash and `connect-src 'self'` (re-check if the studio changes that snippet).
+- Accessibility: slide-dot links are named; every link, button and field on saved pages has a visible focus ring.
 
-## Findings that belong to the saved pages
-- Links inside text rely on colour alone (2.81:1), skip link with tabindex 1, landmark and heading-order notes: these are the old site's code, shown as saved. Fixing them means changing the copies' look; an owner decision.
-- `/site/no-such-page` answers 404 on purpose (the notice page). The checker reports it as a failed request.
+## Still open (belong to the saved pages, shown as saved)
+- Accessibility: links inside text rely on colour alone (2.81:1), WCAG 1.4.1; saved pager list has non-list children (`/site/experts`), WCAG 1.3.1. Fixing them changes the copies' look or markup: an owner decision.
+- Code validity (3): `/site/about` has a saved video embed; its Wayback-replayed frame logs two 404s (Google Tag Manager, Facebook pixel) and one script error. They happen on web.archive.org, not in this site's code. Option: replace saved video frames with a plain link.
 
 ## Looked at, not failing
 Eight SQL warnings, two Markup warnings and two URL-open warnings were traced and cleared (bound parameters; escape-first; offline tools). Banner contrast was calculated by hand. Keyboard: the bar opens with Enter, focus is visible, Escape closes menus.
