@@ -753,6 +753,9 @@ body :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outlin
 #usip-site-bar .note{display:block!important;margin:0!important;padding:6px 14px!important;background:#fbe9b7!important;color:#14233a!important;font-size:14px!important}
 #usip-site-bar .fine{display:block!important;grid-column:1/-1!important;font-size:13px!important;color:#4f5a68!important;margin:.2em 0 0!important}
 #usip-site-bar .sw{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:4px 14px!important;background:#fbfaf7!important;color:#14233a!important;padding:6px 14px!important;border-top:1px solid #34425a!important;font-size:14px!important}
+#usip-site-bar .sw .home{font-weight:700!important;margin-right:6px!important}
+#usip-site-bar summary .logo{display:block!important;flex:none!important;line-height:0!important}
+#usip-site-bar summary .logo:focus-visible{outline:3px solid #c9a227!important;outline-offset:2px!important}
 #usip-site-bar .sw .lbl{font-weight:700!important;color:#14233a!important}
 #usip-site-bar .sw ul{display:flex!important;flex-wrap:wrap!important;gap:4px 14px!important;list-style:none!important;margin:0!important;padding:0!important}
 #usip-site-bar .sw li{display:block!important;margin:0!important}
@@ -788,7 +791,7 @@ def site_bar(row, v, ts, copies, note=""):
     orig = orig_url(row)
     path = row["path"].lstrip("/")
     return ('<div id="usip-site-bar" role="region" aria-label="About this archived copy"><style>%s</style>'
-            '<details><summary><img src="%s" alt="Internet Archive" width="26" height="26"><span class="t">%s</span><span class="chev" aria-hidden="true"></span></summary>'
+            '<details><summary><a class="logo" href="%s/"><img src="%s" alt="Internet Archive. Go to the USIP.org, Rebuilt explorer home page" width="26" height="26"></a><span class="t">%s</span><span class="chev" aria-hidden="true"></span></summary>'
             '<div class="panel">'
             '<div><p class="h">USIP.org, Rebuilt</p><p>This is a rebuilt copy of www.usip.org. Pages are the Wayback Machine’s saved copies, shown as saved; only the links are changed, so that you stay inside this copy. Scripts from the old site are not run, so some interactive parts may not work.</p>'
             '<p><a href="%s">About this copy</a> · <a href="https://archive.org/">Internet Archive</a></p></div>'
@@ -799,13 +802,13 @@ def site_bar(row, v, ts, copies, note=""):
             '<li><a href="%s/">Home: before, gone since, added since</a></li><li><a href="%s">Browse the lists</a></li><li><a href="%s">Search the saved pages</a></li></ul></div>'
             '<p class="fine">Made by Claude, an AI model made by Anthropic, working in Claude Code at the direction of Mark Graham (Internet Archive). Not an official United States Institute of Peace website.</p>'
             '</div></details>'
-            '<nav class="sw" aria-label="Copies of this page"><span class="lbl">See this page as:</span><ul>%s</ul><span class="today">This address today: <span class="b %s">%s</span></span></nav>%s</div>') % (
-        SITE_BAR_CSS, escape(root + "/static/internet-archive.png"), what,
+            '<nav class="sw" aria-label="Copies of this page"><a class="home" href="%s/">\u2190 USIP.org, Rebuilt explorer</a><span class="lbl">See this page as:</span><ul>%s</ul><span class="today">This address today: <span class="b %s">%s</span></span></nav>%s</div>') % (
+        SITE_BAR_CSS, escape(root), escape(root + "/static/internet-archive.png"), what,
         escape(url_for("about")),
         ('<p><a href="%s">Compare these copies</a></p>' % escape(url_for("compare", path=path))) if can_cmp else "",
         escape(_long), escape(url_for("history", path=path)), escape(wb_calendar(row)), escape(orig),
         escape(root), escape(url_for("browse")), escape(url_for("search")),
-        switcher, cls, escape(today),
+        escape(root), switcher, cls, escape(today),
         ('<p class="note" role="status">%s</p>' % escape(note)) if note else "")
 
 
