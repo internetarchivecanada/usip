@@ -1,12 +1,12 @@
 # Security and accessibility checks
 
-**Status: passing.** All three checks passed on 2026-12-05 at commit `4d10b05303`. Nothing is open. Advisory items below are optional.
+**Status: passing.** All three checks passed on 2026-12-05 at commit `2341202bab`. Nothing is open. Advisory items below are optional.
 
 
 | | |
 |---|---|
 | Explorer | https://github.com/internetarchivecanada/usip |
-| Commit | `4d10b05303` on `explorer-checks` |
+| Commit | `2341202bab` on `explorer-checks` |
 | Date | 2026-12-05 |
 | Pages checked | `./`, `site/`, `site/about`, `site/experts` |
 | Served from | http://127.0.0.1:8477/ |
@@ -21,13 +21,13 @@
 
 | Check | Result | Must fix | Needs review | Advisory |
 |---|---|---:|---:|---:|
-| Code validity | Pass | 0 | 0 | 28 |
+| Code validity | Pass | 0 | 0 | 34 |
 | Code security | Pass | 0 | 0 | 10 |
 | Accessibility (WCAG 2.2 AA) | Pass | 0 | 0 | 16 |
 
 ## Standards met
 
-Checked December 5, 2026 at commit `4d10b05303`, on the pages listed above:
+Checked December 5, 2026 at commit `2341202bab`, on the pages listed above:
 
 - **WCAG 2.2 Level AA**: every Level A and AA success criterion, by automated tests and a manual review of each criterion (checklists under each check below).
 - **WCAG 2.1 Level AA** and **WCAG 2.0 Level AA**, which WCAG 2.2 includes. 4.1.1 Parsing, dropped from 2.2 but still in 2.0 and 2.1, is covered by the code validity check (no HTML parse errors, no duplicate ids).
@@ -46,7 +46,7 @@ No open items.
 
 No open items.
 
-<details><summary>Manual checklist (12 pass, 0 fail, 9 n/a)</summary>
+<details><summary>Manual checklist (16 pass, 0 fail, 5 n/a)</summary>
 
 | Item | Result | Note |
 |---|---|---|
@@ -65,32 +65,33 @@ No open items.
 | Configuration is safe to serve | pass | No debug mode; waitress listens on 127.0.0.1 behind Caddy; no secret key. |
 | Errors are handled and do not leak | pass | Unknown addresses get the notice page (404); a failed search query returns 503 with a message; no traceback reaches the page. |
 | Commands built from data | n/a | The served app runs no subprocess. |
-| Who can write | n/a | The site has no write routes. |
-| Fetches of submitted URLs | n/a | The server fetches nothing a visitor submits. |
-| Scope of writes | n/a | No uploads. |
-| Limits | n/a | No queue a visitor can feed. |
+| Who can write | pass | The only write a visitor can cause is a cache file for an address the site itself linked to; the files are written by a 3-worker background pool. |
+| Fetches of submitted URLs | pass | /asset fetches only from web.archive.org, and only addresses this site signed itself (HMAC, key kept beside the data): a visitor cannot make the server fetch an address of their own choosing; unsigned or forged requests get 404. |
+| Scope of writes | pass | Writes go to USIP_DATA/assets/ only, by hash name, with an atomic rename; the type is checked (css, image, font) and size is limited to 8 MB. |
+| Limits | pass | At most 3 fetches at once and 500 waiting; a failed address is not tried again for an hour; the disk grows only by files the saved pages use. Deleting the folder is safe. |
 | Model output is untrusted | n/a | No model in the served app. |
 | Models are pinned | n/a | No model. |
 
 </details>
 
-<details><summary>Cleared on review (16)</summary>
+<details><summary>Cleared on review (17)</summary>
 
 | Id | Item | Where | Why cleared |
 |---|---|---|---|
 | `S-855143` | String rendered as markup or code (innerHTML) | `app/static/site.js:125` | Titles go through esc(); every address goes through inSite(), which now returns only a '/…' site path, an http(s) address or '#' (javascript:, data: and //host go nowhere), then esc(). |
 | `S-bbbacd` | String rendered as markup or code (innerHTML) | `app/static/site.js:136` | Titles go through esc(); every address goes through inSite(), which now returns only a '/…' site path, an http(s) address or '#' (javascript:, data: and //host go nowhere), then esc(). |
-| `S-53d231` | Possible SQL injection vector through string-based query construction. | `app/app.py:190` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
-| `S-a95c78` | Possible SQL injection vector through string-based query construction. | `app/app.py:266` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
-| `S-47cc21` | Possible SQL injection vector through string-based query construction. | `app/app.py:267` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
-| `S-19de5f` | Possible SQL injection vector through string-based query construction. | `app/app.py:270` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
-| `S-d2cddb` | Possible SQL injection vector through string-based query construction. | `app/app.py:272` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
-| `S-244bab` | Possible SQL injection vector through string-based query construction. | `app/app.py:290` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
-| `S-bfef50` | Possible SQL injection vector through string-based query construction. | `app/app.py:328` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
-| `S-32f196` | Possible SQL injection vector through string-based query construction. | `app/app.py:329` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
-| `S-cca9cd` | Potential XSS with ``markupsafe.Markup`` detected. Do not use ``Markup`` on untrusted data. | `app/app.py:333` | Markup is applied after escape(): the text is HTML-escaped first, then only the two private marker characters \x01 and \x02 that the full-text query itself inserts are turned into <mark> tags. |
-| `S-2d62d1` | Potential XSS with ``markupsafe.Markup`` detected. Do not use ``Markup`` on untrusted data. | `app/app.py:920` | Every segment is either escape() output or Markup('<del>%s</del>') % words, which escapes its argument; only the <br> replacement is added to markup that is already escaped. |
-| `S-0e4396` | Possible SQL injection vector through string-based query construction. | `app/app.py:934` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
+| `S-53d231` | Possible SQL injection vector through string-based query construction. | `app/app.py:191` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
+| `S-a95c78` | Possible SQL injection vector through string-based query construction. | `app/app.py:267` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
+| `S-47cc21` | Possible SQL injection vector through string-based query construction. | `app/app.py:268` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
+| `S-19de5f` | Possible SQL injection vector through string-based query construction. | `app/app.py:271` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
+| `S-d2cddb` | Possible SQL injection vector through string-based query construction. | `app/app.py:273` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
+| `S-244bab` | Possible SQL injection vector through string-based query construction. | `app/app.py:291` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
+| `S-bfef50` | Possible SQL injection vector through string-based query construction. | `app/app.py:329` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
+| `S-32f196` | Possible SQL injection vector through string-based query construction. | `app/app.py:330` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
+| `S-cca9cd` | Potential XSS with ``markupsafe.Markup`` detected. Do not use ``Markup`` on untrusted data. | `app/app.py:334` | Every segment is either escape() output or Markup('<del>%s</del>') % words, which escapes its argument; only the <br> replacement is added to markup that is already escaped. |
+| `S-2d62d1` | Potential XSS with ``markupsafe.Markup`` detected. Do not use ``Markup`` on untrusted data. | `app/app.py:954` | Every segment is either escape() output or Markup('<del>%s</del>') % words, which escapes its argument; only the <br> replacement is added to markup that is already escaped. |
+| `S-0e4396` | Possible SQL injection vector through string-based query construction. | `app/app.py:968` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
+| `S-eabef3` | Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected. | `app/assets.py:81` | The address is the constant https://web.archive.org/web/ plus a 14-digit time, one of two fixed flavours and an http(s) address that the checked pattern in valid() accepts; /asset only fetches addresses this site signed itself (HMAC), the final address after any redirect must still start with that p |
 | `S-d26d95` | Possible SQL injection vector through string-based query construction. | `tools/catalogue.py:41` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
 | `S-d077f5` | Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected. | `tools/cdx_pull.py:18` | Offline build tool, not served; the URL is built from a constant https://web.archive.org prefix and the command-line arguments of whoever runs it. |
 | `S-8c37a8` | Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected. | `tools/wbpeek.py:9` | Offline build tool, not served; the URL is built from a constant https://web.archive.org prefix and the command-line arguments of whoever runs it. |
@@ -167,7 +168,7 @@ No open items.
 
 </details>
 
-## Advisory (54)
+## Advisory (60)
 
 Optional. These items never block a pass.
 
@@ -175,10 +176,11 @@ Optional. These items never block a pass.
 |---|---|---|---|---|---|
 | `V-4faf2f` | validity | Multiple imports on one line | `app/app.py:7` |  | Split imports |
 | `V-0c5dde` | validity | `json` imported but unused | `app/app.py:7` |  | Remove unused import: `json` |
-| `V-e4b794` | validity | Multiple statements on one line (semicolon) | `app/app.py:289` |  | See https://docs.astral.sh/ruff/rules/ for this rule. |
-| `V-b097cf` | validity | Multiple statements on one line (semicolon) | `app/app.py:297` |  | See https://docs.astral.sh/ruff/rules/ for this rule. |
-| `V-0cb570` | validity | Multiple statements on one line (semicolon) | `app/app.py:325` |  | See https://docs.astral.sh/ruff/rules/ for this rule. |
-| `V-633611` | validity | Do not assign a `lambda` expression, use a `def` | `app/app.py:333` |  | Rewrite `snip` as a `def` |
+| `V-e4b794` | validity | Multiple statements on one line (semicolon) | `app/app.py:290` |  | See https://docs.astral.sh/ruff/rules/ for this rule. |
+| `V-b097cf` | validity | Multiple statements on one line (semicolon) | `app/app.py:298` |  | See https://docs.astral.sh/ruff/rules/ for this rule. |
+| `V-0cb570` | validity | Multiple statements on one line (semicolon) | `app/app.py:326` |  | See https://docs.astral.sh/ruff/rules/ for this rule. |
+| `V-633611` | validity | Do not assign a `lambda` expression, use a `def` | `app/app.py:334` |  | Rewrite `snip` as a `def` |
+| `V-0d7488` | validity | Multiple imports on one line | `app/assets.py:10` |  | Split imports |
 | `V-25491f` | validity | Multiple imports on one line | `app/textlib.py:2` |  | Split imports |
 | `V-93480a` | validity | Multiple imports on one line | `tools/catalogue.py:16` |  | Split imports |
 | `V-856ab9` | validity | `time` imported but unused | `tools/catalogue.py:16` |  | Remove unused import: `time` |
@@ -197,6 +199,7 @@ Optional. These items never block a pass.
 | `V-d470b8` | validity | `common.CUT` imported but unused | `tools/live.py:15` |  | Remove unused import: `common.CUT` |
 | `V-aec1b1` | validity | Multiple imports on one line | `tools/sync.py:10` |  | Split imports |
 | `V-8eb545` | validity | Ambiguous variable name: `l` | `tools/sync.py:29` |  | See https://docs.astral.sh/ruff/rules/ for this rule. |
+| `V-beee46` | validity | Multiple imports on one line | `tools/warm_assets.py:7` |  | Split imports |
 | `V-71b6d7` | validity | Multiple imports on one line | `tools/wbpeek.py:4` |  | Split imports |
 | `V-73c2eb` | validity | Multiple statements on one line (semicolon) | `tools/wbpeek.py:10` |  | See https://docs.astral.sh/ruff/rules/ for this rule. |
 | `V-294f97` | validity | Multiple statements on one line (semicolon) | `tools/wbpeek.py:12` |  | See https://docs.astral.sh/ruff/rules/ for this rule. |
@@ -208,18 +211,22 @@ Optional. These items never block a pass.
 | `S-f45e3f` | security | Standard pseudo-random generators are not suitable for security/cryptographic purposes. | `tools/live.py:208` |  | See https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_calls.html#b311-random. If the flagged input can never come from outside (say why in the review), clear it. |
 | `S-c8f77d` | security | 2 requirement(s) without an exact version in requirements.txt | `requirements.txt` | A03:2025 · ASVS V15 | Pin each to the version tested (name==1.2.3), for example from `pip freeze`, so the audit and the deployment install the same thing. |
 | `S-00994e` | security | No content-security-policy header | `https://wayback-labs.sf.archive.org/usip/` | A02:2025 · ASVS V3 | Set it; it limits the damage of any XSS that gets through; a <meta http-equiv> CSP works on static hosts. |
+| `V-775a33` | validity | Request failed (net::ERR_BLOCKED_BY_ORB): https://web.archive.org/web/20250114192658im_/https://www.usip.org/web/20250114192658im_/https://www.usip.org/themes/custom/usip/assets/img/sprite.svg?v=5 | `/site/` |  | A third-party resource failed; check it is still served, or vendor it. |
+| `V-a60950` | validity | Request failed (net::ERR_BLOCKED_BY_ORB): https://web.archive.org/web/20250114192658im_/https://www.usip.org/web/20250114192658im_/https://www.usip.org/themes/custom/usip/assets/img/bg/radial_light.pn | `/site/` |  | A third-party resource failed; check it is still served, or vendor it. |
 | `S-68ed4d` | security | Page contacts a third party: web.archive.org | `/site/` | ASVS V3 | Every visitor's IP address and the page they are on go to this host. Serve the file from the explorer itself (fonts and libraries can be vendored), or keep it and say so in the review. |
 | `A-2ba85e` | accessibility | Contentinfo landmark should not be contained in another landmark | `/site/ landmark-contentinfo-is-top-level` |  | Ensure the contentinfo landmark is at top level See https://dequeuniversity.com/rules/axe/4.14/landmark-contentinfo-is-top-level?application=axeAPI |
 | `A-c15127` | accessibility | Document should not have more than one contentinfo landmark | `/site/ landmark-no-duplicate-contentinfo` |  | Ensure the document has at most one contentinfo landmark See https://dequeuniversity.com/rules/axe/4.14/landmark-no-duplicate-contentinfo?application=axeAPI |
 | `A-5b7c80` | accessibility | Landmarks should have a unique role or role/label/title (i.e. accessible name) combination | `/site/ landmark-unique` |  | Ensure landmarks are unique See https://dequeuniversity.com/rules/axe/4.14/landmark-unique?application=axeAPI |
 | `A-e558d2` | accessibility | All page content should be contained by landmarks | `/site/ region` |  | Ensure all page content is contained by landmarks See https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI |
 | `A-e215f2` | accessibility | Elements should not have tabindex greater than zero | `/site/ tabindex` |  | Ensure tabindex attribute values are not greater than 0 See https://dequeuniversity.com/rules/axe/4.14/tabindex?application=axeAPI |
+| `V-507a70` | validity | Request failed (net::ERR_BLOCKED_BY_ORB): https://web.archive.org/web/20250114192727im_/https://www.usip.org/web/20250114192658im_/https://www.usip.org/themes/custom/usip/assets/img/sprite.svg?v=5 | `/site/about` |  | A third-party resource failed; check it is still served, or vendor it. |
 | `S-1f270d` | security | Page contacts a third party: web.archive.org | `/site/about` | ASVS V3 | Every visitor's IP address and the page they are on go to this host. Serve the file from the explorer itself (fonts and libraries can be vendored), or keep it and say so in the review. |
 | `A-1ee6e7` | accessibility | Contentinfo landmark should not be contained in another landmark | `/site/about landmark-contentinfo-is-top-level` |  | Ensure the contentinfo landmark is at top level See https://dequeuniversity.com/rules/axe/4.14/landmark-contentinfo-is-top-level?application=axeAPI |
 | `A-bc0e3b` | accessibility | Document should not have more than one contentinfo landmark | `/site/about landmark-no-duplicate-contentinfo` |  | Ensure the document has at most one contentinfo landmark See https://dequeuniversity.com/rules/axe/4.14/landmark-no-duplicate-contentinfo?application=axeAPI |
 | `A-72146b` | accessibility | Landmarks should have a unique role or role/label/title (i.e. accessible name) combination | `/site/about landmark-unique` |  | Ensure landmarks are unique See https://dequeuniversity.com/rules/axe/4.14/landmark-unique?application=axeAPI |
 | `A-b20086` | accessibility | All page content should be contained by landmarks | `/site/about region` |  | Ensure all page content is contained by landmarks See https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI |
 | `A-283d60` | accessibility | Elements should not have tabindex greater than zero | `/site/about tabindex` |  | Ensure tabindex attribute values are not greater than 0 See https://dequeuniversity.com/rules/axe/4.14/tabindex?application=axeAPI |
+| `V-ae6ceb` | validity | Request failed (net::ERR_BLOCKED_BY_ORB): https://web.archive.org/web/20250114192704im_/https://www.usip.org/web/20250114192658im_/https://www.usip.org/themes/custom/usip/assets/img/sprite.svg?v=5 | `/site/experts` |  | A third-party resource failed; check it is still served, or vendor it. |
 | `S-146d08` | security | Page contacts a third party: web.archive.org | `/site/experts` | ASVS V3 | Every visitor's IP address and the page they are on go to this host. Serve the file from the explorer itself (fonts and libraries can be vendored), or keep it and say so in the review. |
 | `A-91280f` | accessibility | Heading levels should only increase by one | `/site/experts heading-order` |  | Ensure the order of headings is semantically correct See https://dequeuniversity.com/rules/axe/4.14/heading-order?application=axeAPI |
 | `A-41942f` | accessibility | Contentinfo landmark should not be contained in another landmark | `/site/experts landmark-contentinfo-is-top-level` |  | Ensure the contentinfo landmark is at top level See https://dequeuniversity.com/rules/axe/4.14/landmark-contentinfo-is-top-level?application=axeAPI |
@@ -228,4 +235,4 @@ Optional. These items never block a pass.
 | `A-ba9d26` | accessibility | All page content should be contained by landmarks | `/site/experts region` |  | Ensure all page content is contained by landmarks See https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI |
 | `A-c797ff` | accessibility | Elements should not have tabindex greater than zero | `/site/experts tabindex` |  | Ensure tabindex attribute values are not greater than 0 See https://dequeuniversity.com/rules/axe/4.14/tabindex?application=axeAPI |
 
-<!-- explorer-checks:state {"passing": true, "date": "2026-12-05", "commit": "43590a84aede473555eee2deabc4990edd4c6d0a", "open": [], "titles": {}} -->
+<!-- explorer-checks:state {"passing": true, "date": "2026-12-05", "commit": "c3a70b55f887b993a8af909d21a744b6d62fe594", "open": [], "titles": {}} -->
