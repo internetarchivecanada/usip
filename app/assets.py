@@ -77,6 +77,10 @@ def _fill(root, ts, flavor, url, k):
     d, body, meta = _paths(root, k)
     try:
         os.makedirs(d, exist_ok=True)
+        try:
+            os.chmod(d, 0o2775)
+        except OSError:
+            pass
         req = urllib.request.Request(WB + ts + flavor + "/" + url, headers={"User-Agent": UA})
         with urllib.request.urlopen(req, timeout=60) as r:
             ctype = (r.headers.get("Content-Type") or "").split(";")[0].strip().lower()
@@ -90,13 +94,21 @@ def _fill(root, ts, flavor, url, k):
         with open(tmp, "wb") as f:
             f.write(data)
         os.replace(tmp, body)
+        try:
+            os.chmod(body, 0o664)
+        except OSError:
+            pass
         m = {"ok": True, "ct": ctype, "url": url, "t": ts, "f": flavor, "got": int(time.time()), "n": len(data)}
-    except (OSError, ValueError, urllib.error.URLError) as e:
-        m = {"ok": False, "tried": time.time(), "why": str(e)[:200]}
+    except Exception as e:   # whatever went wrong, record it and free the slot: the visitor already went on to the Wayback Machine
+        m = {"ok": False, "tried": time.time(), "why": "%s: %s" % (type(e).__name__, str(e)[:160])}
     try:
         with open(meta + ".tmp", "w", encoding="utf-8") as f:
             json.dump(m, f)
         os.replace(meta + ".tmp", meta)
+        try:
+            os.chmod(meta, 0o664)
+        except OSError:
+            pass
     except OSError:
         pass
     finally:
@@ -114,13 +126,16 @@ def _secret(root):
     if _key is None:
         kp = os.path.join(root, "asset.key")
         try:
-            with open(kp, "rb") as f:
-                _key = f.read()
-        except OSError:
-            _key = os.urandom(32)
-            fd = os.open(kp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            fd = os.open(kp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o640)   # made once; readable by the group the services share
             with os.fdopen(fd, "wb") as f:
-                f.write(_key)
+                f.write(os.urandom(32))
+        except FileExistsError:
+            pass
+        with open(kp, "rb") as f:        # if this cannot be read the request fails: a key kept only in memory would not match other processes
+            k = f.read()
+        if len(k) < 32:
+            raise RuntimeError("asset.key is too short")
+        _key = k
     return _key
 
 
