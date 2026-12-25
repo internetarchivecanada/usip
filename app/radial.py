@@ -130,7 +130,7 @@ def layout(root):
         left = angle > 180
         nodes.append({"kind": kind, "name": name, "n": n, "cats": cats, "path": path, "row": v if kind == "file" else None,
                       "x": point(angle, radius)[0], "y": point(angle, radius)[1], "r": size, "slices": slices(cats, size),
-                      "label": label, "turn": round(angle - 90 if not left else angle + 90, 2),
+                      "label": label, "angle": round(angle, 2), "inward": inward, "turn": round(angle - 90 if not left else angle + 90, 2),
                       "lx": round((-1 if left else 1) * (radius + (-size - 5 if inward else size + 5)), 1),
                       "anchor": "start" if left == inward else "end"})
 
