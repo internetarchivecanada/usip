@@ -3,6 +3,7 @@
 The folder being looked at is in the middle, what is directly in it is on the first ring, and what is in those folders is on
 the second. A folder with no folders inside it gets one ring of addresses. Angles are in degrees clockwise from the top."""
 import math
+from urllib.parse import unquote
 
 RING1, RING2 = 190, 345        # radius of each ring
 MAX1, MAX2 = 20, 6             # most entries on ring 1, and under each ring 1 folder, counting the "more" entry
@@ -116,21 +117,28 @@ def layout(root):
     top2 = max([v["n"] for k in kids for kind, _, v in k if kind != "file"] or [1])
     nodes, links = [], []
 
-    def node(kind, name, v, angle, radius, top, path, inward, chars):
+    def node(kind, name, v, angle, radius, top, path, inward, chars, parent=None):
         if kind == "file":
             cats, n, size = {v["cat"]: 1}, 1, 4.5
-            label = short(name or "(this folder)", chars)
+            full = unquote(name) or "(this folder)"
+            label = short(full, chars)
         else:
             cats, n = v["cats"], v["n"]
             size = round(5 + 9 * math.sqrt(n / top), 1)
             if kind == "folder":
-                label = "%s/ %s" % (short(name, chars - 8), "{:,}".format(n))
+                full = "%s/ %s addresses" % (unquote(name), "{:,}".format(n))
+                label = "%s/ %s" % (short(unquote(name), chars - 8), "{:,}".format(n))
             else:
-                label = "+%s more" % "{:,}".format(name)
+                full = label = "+%s more" % "{:,}".format(name)
+        # `full` names the entry in words: never cut short, and with its folder on the outer ring, so no two names are alike
+        if parent is not None:
+            full += " in %s/" % unquote(parent)
+        if kind == "more":
+            full += ", %s addresses" % "{:,}".format(n)
         left = angle > 180
         nodes.append({"kind": kind, "name": name, "n": n, "cats": cats, "path": path, "row": v if kind == "file" else None,
                       "x": point(angle, radius)[0], "y": point(angle, radius)[1], "r": size, "slices": slices(cats, size),
-                      "label": label, "angle": round(angle, 2), "inward": inward, "turn": round(angle - 90 if not left else angle + 90, 2),
+                      "label": label, "full": full, "angle": round(angle, 2), "inward": inward, "turn": round(angle - 90 if not left else angle + 90, 2),
                       "lx": round((-1 if left else 1) * (radius + (-size - 5 if inward else size + 5)), 1),
                       "anchor": "start" if left == inward else "end"})
 
@@ -148,6 +156,6 @@ def layout(root):
                 links.append(link(mid, RING1, a, RING2))
                 # the "more" entry under a folder leads to that folder
                 p = [name, n2] if k2 == "folder" else [name] if k2 == "more" else []
-                node(k2, n2, v2, a, RING2, top2, p, False, 28)
+                node(k2, n2, v2, a, RING2, top2, p, False, 28, name)
         at += span
     return nodes, links

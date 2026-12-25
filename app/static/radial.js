@@ -44,4 +44,16 @@
   box.addEventListener("focusout", function () { setTimeout(update, 0); });
   still.addEventListener("change", function () { on = !still.matches; update(); });
   update();
+
+  // the pointed-at or focused entry in words, so that its group does not rest on color alone
+  var said = document.querySelector(".radial-said");
+  function say(e) {
+    var link = e.target.closest("a[aria-label]");
+    if (link) said.textContent = link.getAttribute("aria-label");
+  }
+  said.hidden = false;
+  box.addEventListener("pointerover", say);
+  box.addEventListener("focusin", say);
+  // start a narrow window at the middle of the graph rather than at its left edge
+  box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2;
 })();
