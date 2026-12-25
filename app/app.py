@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, redirect, render_template, request, send_file, stream_with_context, url_for
 from markupsafe import Markup, escape
 import assets
+import radial
 import textlib
 
 DATA = os.environ.get("USIP_DATA", "/opt/services/usip/data")
@@ -970,7 +971,7 @@ def tree(path):
     folders, files = {}, []
     for r in rows:
         rest = r["path"][len(prefix):]
-        if "/" in rest.strip("/") and rest.strip("/") != rest.rstrip("/").split("/")[0] or ("/" in rest and not rest.endswith("/")):
+        if radial.is_folder(rest):
             seg = rest.split("/", 1)[0]
             f = folders.setdefault(seg, {"n": 0, "cats": {}})
             f["n"] += 1
@@ -987,7 +988,10 @@ def tree(path):
     for seg in [s for s in path.strip("/").split("/") if s]:
         acc += seg + "/"
         crumbs.append((urllib.parse.unquote(seg), url_for("tree", path=acc)))
-    return render_template("tree.html", prefix=prefix, folders=folders[:400], nfold=len(folders), files=files[:400], nfiles=len(files), crumbs=crumbs,
+    graph = radial.build(rows, prefix)
+    nodes, links = radial.layout(graph)
+    hub = radial.short(urllib.parse.unquote(path.strip("/").split("/")[-1]), 10) + "/" if path.strip("/") else "Site"
+    return render_template("tree.html", nodes=nodes, links=links, total=graph["cats"], count=graph["n"], hub=hub, ORDER=radial.ORDER, prefix=prefix, folders=folders[:400], nfold=len(folders), files=files[:400], nfiles=len(files), crumbs=crumbs,
                            show=show, tk=tk, here=db().execute("select * from page where urlkey=?", (key_of(prefix.rstrip("/") or "/"),)).fetchone())
 
 

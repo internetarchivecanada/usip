@@ -6,6 +6,8 @@
 <ul class="pills">{% for k, v in SHOW.items() %}<li><a href="{{ url_for('tree', path=prefix.strip('/'), show=k, type=tk) }}"{% if k == show %} aria-current="page"{% endif %}>{{ v[0] }}</a></li>{% endfor %}</ul>
 <nav class="small" aria-label="Where you are">{% for name, href in crumbs %}{% if not loop.last %}<a href="{{ href }}?show={{ show }}&amp;type={{ tk }}">{{ name }}</a> › {% else %}<strong>{{ name }}</strong>{% endif %}{% endfor %}</nav>
 {% if here %}<p><a href="{{ url_for('history', path=here.path.lstrip('/')) }}">History of this address itself</a></p>{% endif %}
+{% if nodes %}{% include "radial.html" %}{% endif %}
+<div id="lists"></div>
 {% if folders %}<h2>Folders ({{ nfold|n }}{% if nfold > folders|length %}, the largest {{ folders|length }} shown{% endif %})</h2>
 <table><thead><tr><th>Folder</th><th class="num">Addresses</th><th>Of these</th></tr></thead><tbody>
 {% for name, f in folders %}<tr><td><a href="{{ url_for('tree', path=(prefix.strip('/') + '/' + name).strip('/'), show=show, type=tk) }}">{{ name|unq }}/</a></td><td class="num">{{ f.n|n }}</td>

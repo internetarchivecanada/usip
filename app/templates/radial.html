@@ -1,0 +1,21 @@
+{# The radial tree graph of the folder tree pages. Positions come from radial.py. The tables below it say the same in text. #}
+<section id="graph" aria-labelledby="graph-h">
+<h2 id="graph-h">Radial tree graph</h2>
+<p class="small">The middle is {% if prefix == '/' %}the whole site{% else %}the folder <strong>{{ prefix|unq }}</strong>{% endif %}. Each line leads to what is inside. A larger circle holds more addresses (sizes compare within one ring), and its colors show how many are in each group. Choose a folder to open its own graph, or an address to see its history. <a href="#graph-end">Skip the graph</a></p>
+<ul class="legend radial-legend">{% for c in ORDER if total.get(c) %}<li><i class="k-{{ CATS[c][1] }}" aria-hidden="true"></i>{{ CATS[c][0] }}: {{ total[c]|n }}</li>{% endfor %}</ul>
+<div class="radial" tabindex="0" role="region" aria-label="Radial tree graph, scrolls sideways on a narrow screen">
+<svg viewBox="-540 -540 1080 1080" role="group" aria-label="Radial tree graph of {% if prefix == '/' %}the site{% else %}{{ prefix|unq }}{% endif %}">
+<g class="links" aria-hidden="true">{% for d in links %}<path d="{{ d }}"/>{% endfor %}</g>
+{% for p in nodes %}
+{% if p.kind == 'file' %}{% set href = url_for('history', path=p.row.path.lstrip('/')) %}{% set said = p.label ~ ' — ' ~ CATS[p.row.cat][0] %}
+{% else %}{% set href = url_for('tree', path=(prefix.strip('/') ~ '/' ~ p.path|join('/')).strip('/'), show=show, type=tk) ~ ('#graph' if p.path else '#lists') %}
+{% set said = p.label ~ (' addresses' if p.kind == 'folder' else ', ' ~ (p.n|n) ~ ' addresses') %}{% for c, n in p.cats.items() %}{% set said = said ~ '; ' ~ CATS[c][0] ~ ': ' ~ (n|n) %}{% endfor %}{% endif %}
+<a href="{{ href }}" aria-label="{{ said }}"><title>{{ said }}</title>
+<g transform="translate({{ p.x }} {{ p.y }})">{% for c, d in p.slices %}{% if d %}<path class="k-{{ CATS[c][1] }}" d="{{ d }}"/>{% else %}<circle class="k-{{ CATS[c][1] }}" r="{{ p.r }}"/>{% endif %}{% endfor %}<circle class="rim" r="{{ p.r }}"/></g>
+<text transform="rotate({{ p.turn }})" x="{{ p.lx }}" dy=".35em" text-anchor="{{ p.anchor }}">{{ p.label|unq }}</text></a>
+{% endfor %}
+<g class="hub"><circle r="40"/><text dy="-.2em" text-anchor="middle">{{ hub }}</text><text dy="1.1em" text-anchor="middle">{{ count|n }}</text></g>
+</svg>
+</div>
+<div id="graph-end" tabindex="-1"></div>
+</section>

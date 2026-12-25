@@ -34,7 +34,8 @@
     <p>First saved on or after January 20, 2025 ({{ cs.get('new_live',0)|n }} on the live site today).</p><a href="{{ url_for('browse', show='added') }}">Browse them</a></div>
 </div>
 <p><a class="btn sec" href="{{ url_for('browse', show='all') }}">Everything ever online: {{ total_for('docs','all')|n }} pages and documents</a>
- <a class="btn sec" href="{{ url_for('tree') }}">Walk the site as a folder tree</a></p>
+ <a class="btn sec" href="{{ url_for('tree') }}">Walk the site as a folder tree</a>
+ <a class="btn sec" href="{{ url_for('tree') }}#graph">See the site as a radial tree graph</a></p>
 </div>
 
 <h2>How to read these groups</h2>
