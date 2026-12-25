@@ -14,6 +14,7 @@
 {% if p.kind == 'file' %}{% set href = url_for('history', path=p.row.path.lstrip('/')) %}{% set said = p.full ~ ' — ' ~ CATS[p.row.cat][0] %}
 {% else %}{% set href = url_for('tree', path=(prefix.strip('/') ~ '/' ~ p.path|join('/')).strip('/'), show=show, type=tk) ~ ('#graph' if p.path else '#lists') %}
 {% set said = p.full %}{% set groups = [] %}{% for c in ORDER if p.cats.get(c) %}{% set _ = groups.append(CATS[c][0] ~ ': ' ~ (p.cats[c]|n)) %}{% endfor %}{% set said = said ~ '; ' ~ groups|join('; ') %}{% endif %}
+{# a name starts with the text on screen, cut short or not, then gives it in full #}{% if '…' in p.label %}{% set said = p.label ~ ' — ' ~ said %}{% endif %}
 {% set _ = names.append((href, said)) %}
 <a href="{{ href }}" aria-label="{{ said }}"><title>{{ said }}</title>
 <g transform="translate({{ p.x }} {{ p.y }})">{% for c, d in p.slices %}{% if d %}<path class="k-{{ CATS[c][1] }}" d="{{ d }}"/>{% else %}<circle class="k-{{ CATS[c][1] }}" r="{{ p.r }}"/>{% endif %}{% endfor %}<circle class="rim" r="{{ p.r }}"/></g>
