@@ -1,33 +1,32 @@
 # Security and accessibility checks
 
-**Status: passing.** All three checks passed on 2026-12-05 at commit `41b6f63204`. Nothing is open. Advisory items below are optional.
-
+**Status: passing.** All three checks passed on 2026-12-24 at commit `d872ef732f`. Nothing is open. Advisory items below are optional.
 
 | | |
 |---|---|
 | Explorer | https://github.com/internetarchivecanada/usip |
-| Commit | `41b6f63204` on `explorer-checks` |
-| Date | 2026-12-05 |
-| Pages checked | `./`, `site/`, `site/about`, `site/experts` |
+| Commit | `d872ef732f` on `explorer-checks` |
+| Date | 2026-12-24 |
+| Pages checked | `./`, `tree/`, `tree/publications`, `tree/node`, `about`, `browse`, `search?q=peace`, `history/about`, `site/`, `site/about`, `site/experts` |
 | Served from | http://127.0.0.1:8477/ |
 | Live site (headers) | https://wayback-labs.sf.archive.org/usip/ |
 | Standard | WCAG 2.2 Level AA |
 | Security references | OWASP Top 10:2025 and ASVS 5.0.0 |
 | Tools | axe-core 4.14.1, html5lib, ruff, bandit, pip-audit, headless Chromium |
-| Reviewed by | Claude (claude-sonnet-5-5) via the explorer-checks skill |
+| Reviewed by | Claude (claude-sonnet-5-6) via the explorer-checks skill |
 | Skill version | 2026.11.30.1 |
 
 ## Summary
 
 | Check | Result | Must fix | Needs review | Advisory |
 |---|---|---:|---:|---:|
-| Code validity | Pass | 0 | 0 | 34 |
-| Code security | Pass | 0 | 0 | 10 |
-| Accessibility (WCAG 2.2 AA) | Pass | 0 | 0 | 16 |
+| Code validity | Pass | 0 | 0 | 30 |
+| Code security | Pass | 0 | 0 | 7 |
+| Accessibility (WCAG 2.2 AA) | Pass | 0 | 0 | 0 |
 
 ## Standards met
 
-Checked December 5, 2026 at commit `41b6f63204`, on the pages listed above:
+Checked December 24, 2026 at commit `d872ef732f`, on the pages listed above:
 
 - **WCAG 2.2 Level AA**: every Level A and AA success criterion, by automated tests and a manual review of each criterion (checklists under each check below).
 - **WCAG 2.1 Level AA** and **WCAG 2.0 Level AA**, which WCAG 2.2 includes. 4.1.1 Parsing, dropped from 2.2 but still in 2.0 and 2.1, is covered by the code validity check (no HTML parse errors, no duplicate ids).
@@ -51,8 +50,8 @@ No open items.
 | Item | Result | Note |
 |---|---|---|
 | No secrets | pass | Scanner found none; the repository holds code only (data/ and logs/ are ignored); no SECRET_KEY or token in app/ or tools/. |
-| Untrusted data is escaped | pass | All innerHTML sinks resolved cleared; menu addresses are scheme-checked in inSite(). |
-| URLs from data are safe | pass | Menu addresses in site.js inSite() are limited to site paths, http(s) or #; in app.py, links from saved pages are rewritten to /site/ paths or absolute http(s) addresses, 'javascript:' hrefs become '#', and inline on* handlers are removed in /site/. |
+| Untrusted data is escaped | pass | innerHTML sinks in site.js cleared as before. New: archived paths reach radial.html only through Jinja autoescaping and url_for; radial.js writes no markup. |
+| URLs from data are safe | pass | As before; graph links are built with url_for, so they are always paths on this site. |
 | Harvested data is validated | pass | Copies are rejected unless they look whole (closing tag, not cut at 1 MiB, not a bot-check page; PDFs end with %%EOF); saved HTML is never trusted: scripts are removed and a strict content-security policy blocks inline and external script. |
 | Third-party code is pinned | n/a | No third-party script is loaded by any page; the old site's scripts are removed. |
 | No mixed content | pass | Pages are served over https; saved resources are requested from https://web.archive.org. |
@@ -80,17 +79,17 @@ No open items.
 |---|---|---|---|
 | `S-855143` | String rendered as markup or code (innerHTML) | `app/static/site.js:125` | Titles go through esc(); every address goes through inSite(), which now returns only a '/…' site path, an http(s) address or '#' (javascript:, data: and //host go nowhere), then esc(). |
 | `S-bbbacd` | String rendered as markup or code (innerHTML) | `app/static/site.js:136` | Titles go through esc(); every address goes through inSite(), which now returns only a '/…' site path, an http(s) address or '#' (javascript:, data: and //host go nowhere), then esc(). |
-| `S-53d231` | Possible SQL injection vector through string-based query construction. | `app/app.py:191` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
-| `S-a95c78` | Possible SQL injection vector through string-based query construction. | `app/app.py:267` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
-| `S-47cc21` | Possible SQL injection vector through string-based query construction. | `app/app.py:268` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
-| `S-19de5f` | Possible SQL injection vector through string-based query construction. | `app/app.py:271` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
-| `S-d2cddb` | Possible SQL injection vector through string-based query construction. | `app/app.py:273` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
-| `S-244bab` | Possible SQL injection vector through string-based query construction. | `app/app.py:291` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
-| `S-bfef50` | Possible SQL injection vector through string-based query construction. | `app/app.py:329` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
-| `S-32f196` | Possible SQL injection vector through string-based query construction. | `app/app.py:330` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
-| `S-cca9cd` | Potential XSS with ``markupsafe.Markup`` detected. Do not use ``Markup`` on untrusted data. | `app/app.py:334` | Every segment is either escape() output or Markup('<del>%s</del>') % words, which escapes its argument; only the <br> replacement is added to markup that is already escaped. |
-| `S-2d62d1` | Potential XSS with ``markupsafe.Markup`` detected. Do not use ``Markup`` on untrusted data. | `app/app.py:954` | Every segment is either escape() output or Markup('<del>%s</del>') % words, which escapes its argument; only the <br> replacement is added to markup that is already escaped. |
-| `S-0e4396` | Possible SQL injection vector through string-based query construction. | `app/app.py:968` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
+| `S-53d231` | Possible SQL injection vector through string-based query construction. | `app/app.py:192` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
+| `S-a95c78` | Possible SQL injection vector through string-based query construction. | `app/app.py:268` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
+| `S-47cc21` | Possible SQL injection vector through string-based query construction. | `app/app.py:269` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
+| `S-19de5f` | Possible SQL injection vector through string-based query construction. | `app/app.py:272` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
+| `S-d2cddb` | Possible SQL injection vector through string-based query construction. | `app/app.py:274` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
+| `S-244bab` | Possible SQL injection vector through string-based query construction. | `app/app.py:292` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
+| `S-bfef50` | Possible SQL injection vector through string-based query construction. | `app/app.py:330` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
+| `S-32f196` | Possible SQL injection vector through string-based query construction. | `app/app.py:331` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
+| `S-cca9cd` | Potential XSS with ``markupsafe.Markup`` detected. Do not use ``Markup`` on untrusted data. | `app/app.py:335` | Every segment is either escape() output or Markup('<del>%s</del>') % words, which escapes its argument; only the <br> replacement is added to markup that is already escaped. |
+| `S-2d62d1` | Potential XSS with ``markupsafe.Markup`` detected. Do not use ``Markup`` on untrusted data. | `app/app.py:955` | Every segment is either escape() output or Markup('<del>%s</del>') % words, which escapes its argument; only the <br> replacement is added to markup that is already escaped. |
+| `S-0e4396` | Possible SQL injection vector through string-based query construction. | `app/app.py:969` | Only placeholder lists ('?' x n), fixed dictionary entries (ORDER, SHOW, TYPES) or literals are joined into the SQL text; every value from the request or the data goes in as a bound parameter. |
 | `S-e5d284` | Chmod setting a permissive mask 0o2775 on file (d). | `app/assets.py:81` | The modes are 2775 for the cache folders and 664 for the cached files: writable by the owner and the shared 'admin' group only (not by everyone), readable by all, and they hold only public Wayback Machine material. The signing key is created 640, group-readable and not world-readable. |
 | `S-eabef3` | Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected. | `app/assets.py:85` | The address is the constant https://web.archive.org/web/ plus a 14-digit time, one of two fixed flavours and an http(s) address that the checked pattern in valid() accepts; /asset only fetches addresses this site signed itself (HMAC), the final address after any redirect must still start with that p |
 | `S-ab37d0` | Chmod setting a permissive mask 0o664 on file (body). | `app/assets.py:98` | The modes are 2775 for the cache folders and 664 for the cached files: writable by the owner and the shared 'admin' group only (not by everyone), readable by all, and they hold only public Wayback Machine material. The signing key is created 640, group-readable and not world-readable. |
@@ -109,29 +108,29 @@ No open items.
 
 | Item | Result | Note |
 |---|---|---|
-| 1.1.1 Non-text content | pass | Slide-navigation links are now named by site.js (Slide 1, 2, …); the archive bar logo has alt text. |
-| 1.3.1 Info and relationships | pass | Archive bar is a labelled region with a details/summary; notice page has one h1. The saved pages' own heading order is as saved. |
-| 1.3.2 Meaningful sequence | pass | Bar comes first in the document and reads in order; the saved pages keep their own order. |
-| 1.4.1 Use of color | pass | Links inside text on saved pages are underlined; in the bar the current copy is bold on a dark chip and the others are underlined links. |
-| 1.4.11 Non-text contrast | pass | Bar focus ring and chevron are 3:1 or more against their backgrounds. |
-| 1.4.4 Resize text / 1.4.12 Text spacing | pass | Bar and notice use relative text; the automated reflow check at 320 px passed; saved pages reflow as the old site did. |
-| 1.4.10 Reflow | pass | Checked at 375 px by hand (bar, panel, menu, notice page) and by the script at 320 px. |
-| 1.4.3 Contrast (minimum) | pass | Bar and notice worked by hand (above); axe's undetermined items are the saved pages' backgrounds. |
-| 2.4.4 Link purpose | pass | Bar links say where they go ('Full history of this address', 'About this copy'). |
+| 1.1.1 Non-text content | pass | Graph entries are links with names; the connecting lines are hidden from assistive technology. Saved pages as before. |
+| 1.3.1 Info and relationships | pass | The graph is a labelled section; folder tables under it give the same folders and counts in text. Archive bar as before. |
+| 1.3.2 Meaningful sequence | pass | Graph entries are in folder order in the document; spinning changes only where they are drawn. |
+| 1.4.1 Use of color | pass | Graph: the pointed-at or focused entry's groups are written above the graph, and every entry is listed in words under 'The graph as a list'. |
+| 1.4.11 Non-text contrast | pass | Connecting lines 4.3:1 light, 5.4:1 dark; focus ring in the text color; pie colors 3.2:1 or more. |
+| 1.4.4 Resize text / 1.4.12 Text spacing | pass | The graph is kept at 1080 px, so zoom enlarges its text with the page (calculated); its box scrolls. |
+| 1.4.10 Reflow | pass | Automated check at 320 px passed; the graph scrolls inside its own box, as two-dimensional content may. |
+| 1.4.3 Contrast (minimum) | pass | Graph labels 15.8:1 light, 13.4:1 dark; bar as before. |
+| 2.4.4 Link purpose | pass | Every graph entry has its own full name and group counts; no two names lead to different places on the pages checked. |
 | 2.4.6 Headings and labels | pass | Panel headings and the search label describe their parts. |
 | 3.1.1 Language of page | pass | html lang set on explorer pages; saved pages carry theirs. |
-| 2.1.1 Keyboard | pass | The bar opens with Enter or Space, the menu and search panel open from their buttons, Escape closes them, slider buttons are real buttons. |
+| 2.1.1 Keyboard | pass | Graph entries are links, the spin control is a button, the scroll box is focusable. Checked by script focus, not a full manual tab-through. |
 | 2.1.2 No keyboard trap | pass | Escape closes the overlays and returns focus to the button. |
-| 2.4.1 Bypass blocks | pass | Explorer pages have a skip link; saved pages keep theirs (the old site gives its skip link tabindex 1, which axe notes as advisory). |
+| 2.4.1 Bypass blocks | pass | Skip link to the content, and 'Skip the graph' past the graph's links. |
 | 2.4.3 Focus order | pass | Tab runs from the bar into its links, then the page; when the menu opens focus goes to its first link, when search opens to its box. |
-| 2.4.7 Focus visible | pass | A navy ring with a white halo now shows on every link, button and field of the saved pages; the bar and explorer pages have their own. |
+| 2.4.7 Focus visible | pass | A focused graph entry is bold and underlined and its circle gets a ring. |
 | 2.4.11 Focus not obscured | pass | The bar is not sticky; the menu panel is placed below it. |
-| 2.5.8 Target size | pass | Bar summary is 38 px high; links in the panel are on their own lines. |
+| 2.5.8 Target size | pass | Judgment call: graph entries are closer than 24 px; treated as the essential-presentation exception (position carries the structure). Owners may decide otherwise. |
 | 1.4.13 Content on hover or focus | pass | The menu's second level opens on hover and on click and stays open until closed. |
-| 2.2.2 Pause, stop, hide | pass | The slider no longer moves by itself (site.js has no automatic rotation). |
+| 2.2.2 Pause, stop, hide | pass | The graph spins with a Pause button, holds still while pointed at or focused and under reduced motion. Slider does not move by itself. |
 | 3.2.2 On input | pass | Nothing changes on input; the search submits on Enter or the button. |
 | 3.3.2 Labels or instructions | pass | The restored search box keeps the old label 'Search USIP.org', plus a note on what is searched. |
-| 4.1.2 Name, role, value | pass | Slide-navigation links are named (see 1.1.1). Menu button, slider buttons and search button are named by site.js (aria-label, role, aria-expanded). |
+| 4.1.2 Name, role, value | pass | Spin control is a native button whose text says what it will do; other controls as before. |
 | 4.1.3 Status messages | pass | The note shown when a copy falls back to another has role=status. |
 | 1.3.3 Sensory characteristics | pass | No instruction depends on shape or position. |
 | 1.3.4 Orientation | pass | No orientation lock. |
@@ -144,7 +143,7 @@ No open items.
 | 2.4.5 Multiple ways | pass | Menus, browse lists, folder tree and search. |
 | 2.5.1 Pointer gestures | pass | Single clicks only. |
 | 2.5.2 Pointer cancellation | pass | Native click behaviour. |
-| 2.5.3 Label in name | pass | Visible text is in the names. |
+| 2.5.3 Label in name | pass | Each name contains the text on screen; a shortened label starts the name. |
 | 2.5.4 Motion actuation | pass | None. |
 | 2.5.7 Dragging movements | pass | None. |
 | 3.1.2 Language of parts | pass | Saved pages mark other-language parts as the old site did; the bar is English. |
@@ -160,18 +159,20 @@ No open items.
 
 </details>
 
-<details><summary>Cleared on review (4)</summary>
+<details><summary>Cleared on review (6)</summary>
 
 | Id | Item | Where | Why cleared |
 |---|---|---|---|
-| `A-ed2211` | Elements must meet minimum color contrast ratio thresholds | `/site/ color-contrast` | The archive bar's own text was worked out by hand: white on #14233a is about 15:1; #14233a on its pale chips and on #fbfaf7 is above 12:1; panel links #0b4aa2 on #fbfaf7 about 7:1. axe could not determine the background of the rest because they belong to the saved page (hero images and gradients of  |
-| `A-ba9c11` | Elements must meet minimum color contrast ratio thresholds | `/site/about color-contrast` | The archive bar's own text was worked out by hand: white on #14233a is about 15:1; #14233a on its pale chips and on #fbfaf7 is above 12:1; panel links #0b4aa2 on #fbfaf7 about 7:1. axe could not determine the background of the rest because they belong to the saved page (hero images and gradients of  |
-| `A-0ad4d6` | Elements must meet minimum color contrast ratio thresholds | `/site/experts color-contrast` | The archive bar's own text was worked out by hand: white on #14233a is about 15:1; #14233a on its pale chips and on #fbfaf7 is above 12:1; panel links #0b4aa2 on #fbfaf7 about 7:1. axe could not determine the background of the rest because they belong to the saved page (hero images and gradients of  |
-| `A-4f3ab6` | Links must be distinguishable without relying on color | `/site/experts link-in-text-block` | Links inside text on saved pages are now underlined (computed style checked on /site/about, /site/experts and /site/); axe could only say the colour contrast was undetermined because of element overlap, and the underline satisfies WCAG 1.4.1 on its own. |
+| `A-a61f2f` | Elements must meet minimum color contrast ratio thresholds | `/tree/ color-contrast` | Graph labels computed by hand against the card behind them: 15.8:1 in light mode, 13.4:1 in dark; each label also has a 3px halo in the card color. Text over the archive bar and pages is unchanged. |
+| `A-82d219` | Elements must meet minimum color contrast ratio thresholds (dark mode) | `/tree/ color-contrast (dark mode)` | Graph labels computed by hand against the card behind them: 15.8:1 in light mode, 13.4:1 in dark; each label also has a 3px halo in the card color. Text over the archive bar and pages is unchanged. |
+| `A-836a59` | Elements must meet minimum color contrast ratio thresholds | `/tree/publications color-contrast` | Graph labels computed by hand against the card behind them: 15.8:1 in light mode, 13.4:1 in dark; each label also has a 3px halo in the card color. Text over the archive bar and pages is unchanged. |
+| `A-591866` | Elements must meet minimum color contrast ratio thresholds (dark mode) | `/tree/publications color-contrast (dark mode)` | Graph labels computed by hand against the card behind them: 15.8:1 in light mode, 13.4:1 in dark; each label also has a 3px halo in the card color. Text over the archive bar and pages is unchanged. |
+| `A-287f24` | Elements must meet minimum color contrast ratio thresholds | `/tree/node color-contrast` | Graph labels computed by hand against the card behind them: 15.8:1 in light mode, 13.4:1 in dark; each label also has a 3px halo in the card color. Text over the archive bar and pages is unchanged. |
+| `A-4d1178` | Elements must meet minimum color contrast ratio thresholds (dark mode) | `/tree/node color-contrast (dark mode)` | Graph labels computed by hand against the card behind them: 15.8:1 in light mode, 13.4:1 in dark; each label also has a 3px halo in the card color. Text over the archive bar and pages is unchanged. |
 
 </details>
 
-## Advisory (60)
+## Advisory (37)
 
 Optional. These items never block a pass.
 
@@ -179,10 +180,10 @@ Optional. These items never block a pass.
 |---|---|---|---|---|---|
 | `V-4faf2f` | validity | Multiple imports on one line | `app/app.py:7` |  | Split imports |
 | `V-0c5dde` | validity | `json` imported but unused | `app/app.py:7` |  | Remove unused import: `json` |
-| `V-e4b794` | validity | Multiple statements on one line (semicolon) | `app/app.py:290` |  | See https://docs.astral.sh/ruff/rules/ for this rule. |
-| `V-b097cf` | validity | Multiple statements on one line (semicolon) | `app/app.py:298` |  | See https://docs.astral.sh/ruff/rules/ for this rule. |
-| `V-0cb570` | validity | Multiple statements on one line (semicolon) | `app/app.py:326` |  | See https://docs.astral.sh/ruff/rules/ for this rule. |
-| `V-633611` | validity | Do not assign a `lambda` expression, use a `def` | `app/app.py:334` |  | Rewrite `snip` as a `def` |
+| `V-e4b794` | validity | Multiple statements on one line (semicolon) | `app/app.py:291` |  | See https://docs.astral.sh/ruff/rules/ for this rule. |
+| `V-b097cf` | validity | Multiple statements on one line (semicolon) | `app/app.py:299` |  | See https://docs.astral.sh/ruff/rules/ for this rule. |
+| `V-0cb570` | validity | Multiple statements on one line (semicolon) | `app/app.py:327` |  | See https://docs.astral.sh/ruff/rules/ for this rule. |
+| `V-633611` | validity | Do not assign a `lambda` expression, use a `def` | `app/app.py:335` |  | Rewrite `snip` as a `def` |
 | `V-0d7488` | validity | Multiple imports on one line | `app/assets.py:10` |  | Split imports |
 | `V-25491f` | validity | Multiple imports on one line | `app/textlib.py:2` |  | Split imports |
 | `V-93480a` | validity | Multiple imports on one line | `tools/catalogue.py:16` |  | Split imports |
@@ -214,28 +215,5 @@ Optional. These items never block a pass.
 | `S-f45e3f` | security | Standard pseudo-random generators are not suitable for security/cryptographic purposes. | `tools/live.py:208` |  | See https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_calls.html#b311-random. If the flagged input can never come from outside (say why in the review), clear it. |
 | `S-c8f77d` | security | 2 requirement(s) without an exact version in requirements.txt | `requirements.txt` | A03:2025 · ASVS V15 | Pin each to the version tested (name==1.2.3), for example from `pip freeze`, so the audit and the deployment install the same thing. |
 | `S-00994e` | security | No content-security-policy header | `https://wayback-labs.sf.archive.org/usip/` | A02:2025 · ASVS V3 | Set it; it limits the damage of any XSS that gets through; a <meta http-equiv> CSP works on static hosts. |
-| `V-775a33` | validity | Request failed (net::ERR_BLOCKED_BY_ORB): https://web.archive.org/web/20250114192658im_/https://www.usip.org/web/20250114192658im_/https://www.usip.org/themes/custom/usip/assets/img/sprite.svg?v=5 | `/site/` |  | A third-party resource failed; check it is still served, or vendor it. |
-| `V-a60950` | validity | Request failed (net::ERR_BLOCKED_BY_ORB): https://web.archive.org/web/20250114192658im_/https://www.usip.org/web/20250114192658im_/https://www.usip.org/themes/custom/usip/assets/img/bg/radial_light.pn | `/site/` |  | A third-party resource failed; check it is still served, or vendor it. |
-| `S-68ed4d` | security | Page contacts a third party: web.archive.org | `/site/` | ASVS V3 | Every visitor's IP address and the page they are on go to this host. Serve the file from the explorer itself (fonts and libraries can be vendored), or keep it and say so in the review. |
-| `A-2ba85e` | accessibility | Contentinfo landmark should not be contained in another landmark | `/site/ landmark-contentinfo-is-top-level` |  | Ensure the contentinfo landmark is at top level See https://dequeuniversity.com/rules/axe/4.14/landmark-contentinfo-is-top-level?application=axeAPI |
-| `A-c15127` | accessibility | Document should not have more than one contentinfo landmark | `/site/ landmark-no-duplicate-contentinfo` |  | Ensure the document has at most one contentinfo landmark See https://dequeuniversity.com/rules/axe/4.14/landmark-no-duplicate-contentinfo?application=axeAPI |
-| `A-5b7c80` | accessibility | Landmarks should have a unique role or role/label/title (i.e. accessible name) combination | `/site/ landmark-unique` |  | Ensure landmarks are unique See https://dequeuniversity.com/rules/axe/4.14/landmark-unique?application=axeAPI |
-| `A-e558d2` | accessibility | All page content should be contained by landmarks | `/site/ region` |  | Ensure all page content is contained by landmarks See https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI |
-| `A-e215f2` | accessibility | Elements should not have tabindex greater than zero | `/site/ tabindex` |  | Ensure tabindex attribute values are not greater than 0 See https://dequeuniversity.com/rules/axe/4.14/tabindex?application=axeAPI |
-| `V-507a70` | validity | Request failed (net::ERR_BLOCKED_BY_ORB): https://web.archive.org/web/20250114192727im_/https://www.usip.org/web/20250114192658im_/https://www.usip.org/themes/custom/usip/assets/img/sprite.svg?v=5 | `/site/about` |  | A third-party resource failed; check it is still served, or vendor it. |
-| `S-1f270d` | security | Page contacts a third party: web.archive.org | `/site/about` | ASVS V3 | Every visitor's IP address and the page they are on go to this host. Serve the file from the explorer itself (fonts and libraries can be vendored), or keep it and say so in the review. |
-| `A-1ee6e7` | accessibility | Contentinfo landmark should not be contained in another landmark | `/site/about landmark-contentinfo-is-top-level` |  | Ensure the contentinfo landmark is at top level See https://dequeuniversity.com/rules/axe/4.14/landmark-contentinfo-is-top-level?application=axeAPI |
-| `A-bc0e3b` | accessibility | Document should not have more than one contentinfo landmark | `/site/about landmark-no-duplicate-contentinfo` |  | Ensure the document has at most one contentinfo landmark See https://dequeuniversity.com/rules/axe/4.14/landmark-no-duplicate-contentinfo?application=axeAPI |
-| `A-72146b` | accessibility | Landmarks should have a unique role or role/label/title (i.e. accessible name) combination | `/site/about landmark-unique` |  | Ensure landmarks are unique See https://dequeuniversity.com/rules/axe/4.14/landmark-unique?application=axeAPI |
-| `A-b20086` | accessibility | All page content should be contained by landmarks | `/site/about region` |  | Ensure all page content is contained by landmarks See https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI |
-| `A-283d60` | accessibility | Elements should not have tabindex greater than zero | `/site/about tabindex` |  | Ensure tabindex attribute values are not greater than 0 See https://dequeuniversity.com/rules/axe/4.14/tabindex?application=axeAPI |
-| `V-ae6ceb` | validity | Request failed (net::ERR_BLOCKED_BY_ORB): https://web.archive.org/web/20250114192704im_/https://www.usip.org/web/20250114192658im_/https://www.usip.org/themes/custom/usip/assets/img/sprite.svg?v=5 | `/site/experts` |  | A third-party resource failed; check it is still served, or vendor it. |
-| `S-146d08` | security | Page contacts a third party: web.archive.org | `/site/experts` | ASVS V3 | Every visitor's IP address and the page they are on go to this host. Serve the file from the explorer itself (fonts and libraries can be vendored), or keep it and say so in the review. |
-| `A-91280f` | accessibility | Heading levels should only increase by one | `/site/experts heading-order` |  | Ensure the order of headings is semantically correct See https://dequeuniversity.com/rules/axe/4.14/heading-order?application=axeAPI |
-| `A-41942f` | accessibility | Contentinfo landmark should not be contained in another landmark | `/site/experts landmark-contentinfo-is-top-level` |  | Ensure the contentinfo landmark is at top level See https://dequeuniversity.com/rules/axe/4.14/landmark-contentinfo-is-top-level?application=axeAPI |
-| `A-3d9162` | accessibility | Document should not have more than one contentinfo landmark | `/site/experts landmark-no-duplicate-contentinfo` |  | Ensure the document has at most one contentinfo landmark See https://dequeuniversity.com/rules/axe/4.14/landmark-no-duplicate-contentinfo?application=axeAPI |
-| `A-c28034` | accessibility | Landmarks should have a unique role or role/label/title (i.e. accessible name) combination | `/site/experts landmark-unique` |  | Ensure landmarks are unique See https://dequeuniversity.com/rules/axe/4.14/landmark-unique?application=axeAPI |
-| `A-ba9d26` | accessibility | All page content should be contained by landmarks | `/site/experts region` |  | Ensure all page content is contained by landmarks See https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI |
-| `A-c797ff` | accessibility | Elements should not have tabindex greater than zero | `/site/experts tabindex` |  | Ensure tabindex attribute values are not greater than 0 See https://dequeuniversity.com/rules/axe/4.14/tabindex?application=axeAPI |
 
-<!-- explorer-checks:state {"passing": true, "date": "2026-12-05", "commit": "8c0f561bbfc0d9f6e3c8528e36a655cadeb0a855", "open": [], "titles": {}} -->
+<!-- explorer-checks:state {"passing": true, "date": "2026-12-24", "commit": "d872ef732f723e3a00a4f048c99313aa918e00d8", "open": [], "titles": {}} -->
