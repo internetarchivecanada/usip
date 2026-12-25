@@ -46,6 +46,13 @@ menu (its second level is read from the JSON the old page carried), the search p
 old page submits to this site's search with `go=site`, so results open in the rebuilt site. An address with no copy shows a notice
 (`site_missing.html`) with links to the Wayback Machine and the live site.
 
+## Radial tree graphs (`/tree/`)
+
+Every folder tree page starts with a radial tree graph of that folder, two levels deep, drawn as SVG by the server (`app/radial.py`,
+`app/templates/radial.html`). `app/static/radial.js` spins it slowly, with a pause button; it stays still while pointed at or
+focused, when reduced motion is asked for, and without scripts. It follows the same `show` and `type` choices as the tables under it, which give the same
+counts in text. Large folders are cut to the largest entries, with a "+N more" entry for the rest.
+
 ## How to use it
 
 Run the site on your own Mac with a data folder:

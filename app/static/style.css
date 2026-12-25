@@ -66,3 +66,17 @@ header.top nav a.rebuilt{background:var(--gold);color:#14233a;font-weight:700;bo
 header.top nav a.rebuilt:hover,header.top nav a.rebuilt:focus-visible{background:#fff;color:#14233a}
 .cta{background:var(--card);border:1px solid var(--line);border-left:8px solid var(--gold);border-radius:10px;padding:6px 18px 8px;margin:18px 0}
 .cta h2{margin:.5em 0 .2em}.cta p{max-width:70ch;margin:.4em 0}
+
+/* radial tree graph */
+.radial{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;margin:8px 0}
+.radial svg{display:block;width:1080px;height:auto;margin:0 auto;font-size:12px}
+.radial .links path{fill:none;stroke:var(--muted);stroke-opacity:.8}
+.radial text{fill:var(--ink);stroke:var(--card);stroke-width:3px;paint-order:stroke}
+.radial a:hover text,.radial a:focus-visible text{font-weight:700;text-decoration:underline}
+.radial a:focus-visible{outline:none}.radial a:focus-visible .rim,.radial a:hover .rim{stroke:var(--ink);stroke-width:4px}
+.radial .rim{fill:none;stroke:var(--card);stroke-width:1px}
+.radial .hub circle{fill:var(--card);stroke:var(--ink);stroke-width:2px}.radial .hub text{font-weight:700;stroke:none}
+.radial-legend{list-style:none;padding:0}
+.radial-said{min-height:3.1em;margin:6px 0;overflow-wrap:anywhere}
+.k-kept{fill:#23865a;background:#23865a}.k-gone{fill:#cf3f28;background:#cf3f28}.k-unknown{fill:#a97c0f;background:#a97c0f}
+.k-earlier{fill:#7d7070;background:#7d7070}.k-added{fill:#2f6fd6;background:#2f6fd6}.k-addedgone{fill:#8a63d2;background:#8a63d2}
