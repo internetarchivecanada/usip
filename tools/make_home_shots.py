@@ -8,7 +8,10 @@ the top, saved as home-before.jpg (1040 wide), home-after.jpg and home-live.jpg 
 rebuilt pages, so a background video on the newer home page does not play and shows as its plain backdrop.
 Run it again when the home page's copies change; the dates beside the pictures are read from the copies themselves.
 """
-import os, subprocess, sys, tempfile
+import os
+import subprocess
+import sys
+import tempfile
 from PIL import Image
 
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
