@@ -1,11 +1,11 @@
 # Security and accessibility checks
 
-**Status: passing.** All three checks passed on 2026-12-29 at commit `b11866c092`. Nothing is open. Advisory items below are optional.
+**Status: passing.** All three checks passed on 2026-12-29 at commit `f7fb84554c`. Nothing is open. Advisory items below are optional.
 
 | | |
 |---|---|
 | Explorer | https://github.com/internetarchivecanada/usip |
-| Commit | `b11866c092` on `redesign/home-page` |
+| Commit | `f7fb84554c` on `redesign/home-page` |
 | Date | 2026-12-29 |
 | Pages checked | `./`, `browse`, `browse?show=removed`, `browse?show=added&type=all`, `search?q=peace`, `tree/`, `tree/publications`, `tree/node`, `about`, `history/publications/item-1`, `site/`, `site/?v=after` |
 | Served from | http://127.0.0.1:8791/ |
@@ -26,7 +26,7 @@
 
 ## Standards met
 
-Checked December 29, 2026 at commit `b11866c092`, on the pages listed above:
+Checked December 29, 2026 at commit `f7fb84554c`, on the pages listed above:
 
 - **WCAG 2.2 Level AA**: every Level A and AA success criterion, by automated tests and a manual review of each criterion (checklists under each check below).
 - **WCAG 2.1 Level AA** and **WCAG 2.0 Level AA**, which WCAG 2.2 includes. 4.1.1 Parsing, dropped from 2.2 but still in 2.0 and 2.1, is covered by the code validity check (no HTML parse errors, no duplicate ids).
@@ -177,13 +177,6 @@ No open items.
 
 </details>
 
-## Fixed since the last run
-
-- `A-05a434` Links in 'The graph as a list' are 18 px tall and 23 px apart
-- `A-46d3a5` The chart's pop-up label on the home page cannot be dismissed with Esc
-- `A-ecc38f` Page scrolls sideways at 320 px wide
-- `S-29d206` Every page now loads its fonts from Google
-
 ## Advisory (40)
 
 Optional. These items never block a pass.
@@ -231,4 +224,4 @@ Optional. These items never block a pass.
 | `S-c8f77d` | security | 2 requirement(s) without an exact version in requirements.txt | `requirements.txt` | A03:2025 · ASVS V15 | Pin each to the version tested (name==1.2.3), for example from `pip freeze`, so the audit and the deployment install the same thing. |
 | `S-00994e` | security | No content-security-policy header | `https://wayback-labs.sf.archive.org/usip/` | A02:2025 · ASVS V3 | Set it; it limits the damage of any XSS that gets through; a <meta http-equiv> CSP works on static hosts. |
 
-<!-- explorer-checks:state {"passing": true, "date": "2026-12-29", "commit": "b11866c092266de492705bc688cdbcfebd7f36c5", "open": [], "titles": {}} -->
+<!-- explorer-checks:state {"passing": true, "date": "2026-12-29", "commit": "f7fb84554c804320ad378ff4c11f509af144c746", "open": [], "titles": {}} -->

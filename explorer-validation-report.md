@@ -1,6 +1,6 @@
 # Explorer validation report: USIP.org, Rebuilt
 
-Live: https://wayback-labs.sf.archive.org/usip/ · Repository: internetarchivecanada/usip · Commit b11866c on `redesign/home-page` (not deployed) · 2026-12-29
+Live: https://wayback-labs.sf.archive.org/usip/ · Repository: internetarchivecanada/usip · Commit f7fb845 on `redesign/home-page` (not deployed) · 2026-12-29
 Checker: explorer-checks skill 2026.11.30.1, axe-core 4.14.1, html5lib, ruff, bandit, pip-audit, headless Chromium.
 Pages: home, browse (three lists), search, tree/, tree/publications, tree/node, about, history/publications/item-1, site/, site/?v=after (local server, made-up sample data with the real headline numbers).
 
@@ -36,7 +36,6 @@ Code validity: only style advisories from ruff, all in files the redesign did no
 
 ## Not decided, for the owners
 
-- The accessibility statement that was in the footer (dated December 24, 2026) is not on this branch. With this pass it can go back, dated December 29, 2026, if the owners want it.
 - Graph entries are closer together than 24 px (WCAG 2.5.8), treated as before as essential to the drawing.
 - Two older advisories are unchanged: `requirements.txt` names flask and waitress without exact versions, and the explorer's own pages send no content-security-policy header.
 
@@ -46,3 +45,7 @@ Code validity: only style advisories from ruff, all in files the redesign did no
 - The rebuilt site's own pages (`/site/`): only a stand-in page was served, so the old site's menus and the archive bar were not exercised. Their code is unchanged from the commit that passed on December 24.
 - Search results (no search index in the sample data) and the compare page.
 - Screen readers; the studio's Caddy configuration and the host it runs on.
+
+## Page note
+
+The footer statement is back, dated December 29, 2026 (WCAG 2.2 AA, with 2.1 AA and 2.0 AA), after the last-updated line in `app/templates/base.html` (commit f7fb845). The checks were re-run with it in place and pass. It says nothing about security or code validity.
