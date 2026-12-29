@@ -160,7 +160,7 @@ def crawl():
         for a, b2 in ASSET.findall(s):
             u = urllib.parse.urljoin(BASE + p, (a or b2).strip())
             sp = urllib.parse.urlsplit(u)
-            if sp.hostname in (HOST, "usip.org") and re.search(r"\.(css|js|png|jpe?g|gif|svg|webp|woff2?|ttf|ico|pdf|mp4)$", sp.path, re.I):
+            if sp.hostname in (HOST, "usip.org") and re.search(r"\.(css|js|png|jpe?g|gif|svg|webp|woff2?|ttf|ico|pdf|mp4|webm)$", sp.path, re.I):
                 assets.add(sp.path + (("?" + sp.query) if sp.query and sp.path.endswith((".css", ".js")) else ""))
         c.commit()
     # one more round for files that style sheets pull in
