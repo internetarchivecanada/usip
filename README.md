@@ -50,7 +50,7 @@ old page submits to this site's search with `go=site`, so results open in the re
 
 The explorer's own pages (everything except `/site/` and `/view/`) share `app/templates/base.html` and `app/static/style.css`.
 The look borrows from the old www.usip.org: a deep teal-to-navy band, light headings over a short gold rule, square edges.
-Type is Albert Sans, Spectral SC and IBM Plex Mono, loaded from Google Fonts in `base.html`.
+Type is Albert Sans, Spectral SC and IBM Plex Mono, served from `app/static/fonts/` (declared at the top of `style.css`; SIL Open Font License, with the licence texts in the same folder), so these pages ask no other site for anything.
 
 The home page (`home.html`, `home()` in `app/app.py`) opens with three pictures of the old home page, one for each copy the
 rebuilt site can show; `tools/make_home_shots.py` makes them, and the dates beside them are read from the copies held now.
