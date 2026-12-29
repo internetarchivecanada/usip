@@ -352,9 +352,9 @@ footer .official{color:#fff;font-size:1.02rem}
 }
 @media (max-width:400px){
   .years span:not(:nth-child(4n+1)){visibility:hidden}
-  .parts thead th{font-size:.82rem;letter-spacing:.02em}
-  .parts th,.parts td{padding-right:6px}
-  .parts td:last-child,.parts th:last-child{padding-right:0}
+  thead th{font-size:.76rem;letter-spacing:.02em}
+  th,td{padding-right:4px}
+  td:last-child,th:last-child{padding-right:0}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
