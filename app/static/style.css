@@ -75,6 +75,7 @@ code{font-family:var(--f-mono);font-size:.9em;color:var(--ink)}
 .mono{font-family:var(--f-mono);font-size:.82em;letter-spacing:0}
 .muted{color:var(--muted)}
 .small{font-size:.9rem}
+details ul.small li{padding:3px 0}   /* links in a list stand 24px apart or more */
 
 /* ---------- the bar at the top of every page ---------- */
 .top{background:var(--band-bar);color:var(--on-band);--focus:#f2d98a}
@@ -285,12 +286,14 @@ footer .official{color:#fff;font-size:1.02rem}
 .bar.post{background:var(--gone)}
 .bar b{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding-bottom:5px;font:500 .78rem/1 var(--f-mono);color:var(--ink);white-space:nowrap}
 .bar.post b{color:var(--gone);left:0;transform:none;padding-left:1px}
-.bar::after{content:attr(data-t);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);font:500 .78rem/1 var(--f-mono);padding:6px 8px;white-space:nowrap;opacity:0;pointer-events:none;z-index:3}
-.bar:hover::after{opacity:1}
+.bar::after{content:attr(data-t);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);font:500 .78rem/1 var(--f-mono);padding:6px 8px;white-space:nowrap;opacity:0;visibility:hidden;z-index:3;
+  border-bottom:6px solid transparent;background-clip:padding-box}   /* the clear border joins the label to its bar, so the pointer can move onto it */
+.bar:hover::after{opacity:1;visibility:visible}
+.chart.quiet .bar::after{opacity:0;visibility:hidden}   /* Esc puts the label away (home.js) until the pointer leaves that bar */
 .bar:hover{filter:brightness(1.15)}
 .chart-cut{position:absolute;left:calc(100%*var(--at)/var(--cols));top:-34px;bottom:0;border-left:2px dashed var(--gold-line)}
 .chart-cut span{position:absolute;top:0;right:8px;white-space:nowrap;background:var(--gold);color:#14233a;font:600 .82rem/1 var(--f-sc);letter-spacing:.07em;padding:5px 10px 6px}
-.years{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));font:400 .75rem/1 var(--f-mono);color:var(--muted);margin-top:8px;text-align:center}
+.years{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));font:400 .75rem/1 var(--f-mono);color:var(--muted);margin-top:8px;text-align:center;white-space:nowrap}
 .years .post{color:var(--gone);font-weight:500}
 /* home.js arms the chart only while it is still below the screen; without the script the bars are simply there */
 .chart.armed .bar{transform:scaleY(0)}
@@ -341,11 +344,17 @@ footer .official{color:#fff;font-size:1.02rem}
 }
 @media (max-width:480px){
   .inner table{display:block;overflow-x:auto;max-width:100%}
-  td,th{overflow-wrap:anywhere}
+  td,th{overflow-wrap:break-word}   /* a column keeps whole words; a table too wide for the screen scrolls in its own box */
   .filters input,.filters select{max-width:100%;width:100%}
   .filters>div{width:100%}
   .badge{white-space:normal}
   main,body{overflow-wrap:anywhere}
+}
+@media (max-width:400px){
+  .years span:not(:nth-child(4n+1)){visibility:hidden}
+  .parts thead th{font-size:.82rem;letter-spacing:.02em}
+  .parts th,.parts td{padding-right:6px}
+  .parts td:last-child,.parts th:last-child{padding-right:0}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}

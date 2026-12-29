@@ -110,7 +110,7 @@
     <div class="years" aria-hidden="true">{% for r in by_year %}<span{% if r.y >= '2025' %} class="post"{% endif %}>{{ r.y[2:] }}</span>{% endfor %}</div>
   </div>
   <details><summary>The same numbers as a table</summary>
-    <table><caption>Last working saved copy, by year</caption><thead><tr><th>Year</th><th class="num">Pages and documents</th></tr></thead><tbody>
+    <table><caption>Last working saved copy, by year</caption><thead><tr><th scope="col">Year</th><th scope="col" class="num">Pages and documents</th></tr></thead><tbody>
     {% for r in by_year %}<tr><td>{{ r.y }}</td><td class="num">{{ r.n|n }}</td></tr>{% endfor %}</tbody></table>
   </details>
   {% endif %}
