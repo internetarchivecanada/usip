@@ -1,11 +1,11 @@
 # Security and accessibility checks
 
-**Status: not passing.** 2 of 3 checks have open items. Each one below has a recommended fix. Make the fixes, then re-run the explorer-checks skill. This file is replaced on every run.
+**Status: passing.** All three checks passed on 2026-12-29 at commit `b11866c092`. Nothing is open. Advisory items below are optional.
 
 | | |
 |---|---|
 | Explorer | https://github.com/internetarchivecanada/usip |
-| Commit | `ad096ad5e5` on `redesign/home-page` |
+| Commit | `b11866c092` on `redesign/home-page` |
 | Date | 2026-12-29 |
 | Pages checked | `./`, `browse`, `browse?show=removed`, `browse?show=added&type=all`, `search?q=peace`, `tree/`, `tree/publications`, `tree/node`, `about`, `history/publications/item-1`, `site/`, `site/?v=after` |
 | Served from | http://127.0.0.1:8791/ |
@@ -20,9 +20,18 @@
 
 | Check | Result | Must fix | Needs review | Advisory |
 |---|---|---:|---:|---:|
-| Code validity | Pass | 0 | 0 | 31 |
-| Code security | **Not passing** | 1 | 0 | 26 |
-| Accessibility (WCAG 2.2 AA) | **Not passing** | 3 | 0 | 1 |
+| Code validity | Pass | 0 | 0 | 30 |
+| Code security | Pass | 0 | 0 | 10 |
+| Accessibility (WCAG 2.2 AA) | Pass | 0 | 0 | 0 |
+
+## Standards met
+
+Checked December 29, 2026 at commit `b11866c092`, on the pages listed above:
+
+- **WCAG 2.2 Level AA**: every Level A and AA success criterion, by automated tests and a manual review of each criterion (checklists under each check below).
+- **WCAG 2.1 Level AA** and **WCAG 2.0 Level AA**, which WCAG 2.2 includes. 4.1.1 Parsing, dropped from 2.2 but still in 2.0 and 2.1, is covered by the code validity check (no HTML parse errors, no duplicate ids).
+- These are the web content requirements of **Section 508** (US federal; WCAG 2.0 AA) and **EN 301 549** clause 9 (WCAG 2.1 AA).
+- Security was checked against the OWASP Top 10:2025 risks and ASVS 5.0.0 chapters that apply to an explorer; each finding and checklist item names its category. That is not an ASVS verification at any level.
 
 ## What a pass means
 
@@ -34,30 +43,21 @@ No open items.
 
 ## Code security
 
-### `S-29d206` Every page now loads its fonts from Google
+No open items.
 
-- **Must fix** · found by review · OWASP ASVS V3
-- **Where:** `app/templates/base.html:8-10`
-
-```text
-The redesign added three <link> tags to fonts.googleapis.com and fonts.gstatic.com. Each visitor's browser now tells Google its IP address and that it is reading this site, on every page (the privacy:third-party advisories S-36c938 and the rest). The deployed pages contact no such host. The fonts can be served from the explorer, so the request is not needed.
-```
-
-**Recommended fix:** Put the WOFF2 files for Albert Sans, IBM Plex Mono and Spectral SC (all under the SIL Open Font License) in app/static/fonts/, declare them with @font-face in style.css, and remove the three <link> tags from base.html. If the owners would rather keep Google Fonts, name it on the About page beside web.archive.org.
-
-<details><summary>Manual checklist (15 pass, 1 fail, 5 n/a)</summary>
+<details><summary>Manual checklist (16 pass, 0 fail, 5 n/a)</summary>
 
 | Item | Result | Note |
 |---|---|---|
-| No secrets | pass | Scanner found none. The repository holds code and three pictures of public pages only (data/ and logs/ are ignored); no SECRET_KEY or token in app/ or tools/. The new files (home.js, make_home_shots.py, the pictures) hold none. |
+| No secrets | pass | Scanner found none. The repository holds code, three pictures of public pages and six font files with their licence texts (data/ and logs/ are ignored); no SECRET_KEY or token in app/ or tools/. |
 | Untrusted data is escaped | pass | innerHTML sinks in site.js cleared again. New on the home page: every value written into a style attribute is a number worked out on the server (a count, a share rounded by Jinja, the loop index); years and part names reach the page only through Jinja autoescaping and url_for. home.js writes no mark |
 | URLs from data are safe | pass | Unchanged: links are built with url_for and site_url, so they are paths on this site; the three new picture links use site_url('/'). |
 | Harvested data is validated | pass | Unchanged from December 24: copies are rejected unless they look whole; saved HTML is never trusted (scripts removed, strict content-security policy on /site/ pages). Not exercised here: this run used stand-in data. |
-| Third-party code is pinned | n/a | No third-party script is loaded by any page. (Fonts are not code; see the third-party item.) |
-| No mixed content | pass | Nothing is requested over http: the new font links and the saved resources are https. |
+| Third-party code is pinned | n/a | No third-party script is loaded by any page. The font files are kept in the repository (Google Fonts' builds of Albert Sans v4, IBM Plex Mono v23 and Spectral SC v15, SIL Open Font License 1.1); fonts are not code. |
+| No mixed content | pass | Nothing is requested over http; the fonts are relative addresses on this site and the saved resources are https. |
 | Dependencies are pinned and maintained | pass | requirements.txt names flask and waitress without exact versions (advisory S-c8f77d, unchanged); nothing is past its end of life. |
 | Dependencies have no known vulnerabilities | pass | pip-audit reported none. |
-| Third parties a visitor's browser contacts | fail | New with the redesign: fonts.googleapis.com and fonts.gstatic.com on every page, not needed and not named on the About page. See the finding. web.archive.org on /site/ pages is needed and named, as before. |
+| Third parties a visitor's browser contacts | pass | None on the explorer's own pages: the fonts are now served from app/static/fonts/ and the checker saw no request to another host on any of the 12 pages (confirmed by watching the requests on Home: 127.0.0.1 only). web.archive.org on /site/ pages is needed and named on the About page, as before. |
 | What Pages publishes | n/a | No GitHub Pages; the studio serves main. |
 | Server input is validated | pass | All SQL uses bound parameters (B608 findings cleared). The new home_fates, home_chart and home_doors take nothing from the request. |
 | Response headers reflect no CR or LF | pass | Unchanged: redirects are built with Flask's redirect() from re-quoted paths; the redesign adds no header. |
@@ -102,50 +102,19 @@ The redesign added three <link> tags to fonts.googleapis.com and fonts.gstatic.c
 
 ## Accessibility (WCAG 2.2 AA)
 
-### `A-ecc38f` Page scrolls sideways at 320 px wide
+No open items.
 
-- **Must fix** · found by explorer-checks · WCAG 1.4.10
-- **Where:** `/search`
-
-```text
-4px wider than the viewport
-```
-
-**Recommended fix:** Let content wrap at narrow widths: max-width:100% on media and tables in a scrolling container, no fixed widths over 320px. Data tables may scroll inside their own container.
-
-### `A-46d3a5` The chart's pop-up label on the home page cannot be dismissed with Esc
-
-- **Must fix** · found by review · WCAG 1.4.13
-- **Where:** `app/static/style.css:280 and app/static/home.js`
-
-```text
-Pointing at a bar of 'When each page last worked' shows a label such as '2011: 38,826' above it (.bar::after, shown on :hover). It sits over the chart and can cover a neighbouring bar's printed value. Tested with F114's steps: with the pointer on a bar the label's opacity is 1, and it is still 1 after pressing Esc. The deployed page used the browser's own title tooltip, which is exempt; this label is new with the redesign.
-```
-
-**Recommended fix:** In home.js, on keydown Escape add a class 'quiet' to #chart, and remove it on the next pointermove over the chart; in style.css add `.chart.quiet .bar::after{opacity:0}`. The label then goes away on Esc without moving the pointer and comes back when the pointer moves.
-
-### `A-05a434` Links in 'The graph as a list' are 18 px tall and 23 px apart
-
-- **Must fix** · found by review · WCAG 2.5.8
-- **Where:** `app/templates/radial.html:29 (styled in app/static/style.css)`
-
-```text
-On /tree/ and /tree/publications, with 'The graph as a list' opened, each link is 18 px tall and the links are 23.1 px apart centre to centre, so 24 px circles on neighbouring links overlap by about 1 px. They are a list of links, not links in a sentence. The deployed site measures 16 px tall and 22.3 px apart, so this is older than the redesign and was missed on December 24.
-```
-
-**Recommended fix:** In style.css add `details ul.small li{padding:3px 0}` (or margin), which puts the links 29 px apart.
-
-<details><summary>Manual checklist (36 pass, 3 fail, 12 n/a)</summary>
+<details><summary>Manual checklist (39 pass, 0 fail, 12 n/a)</summary>
 
 | Item | Result | Note |
 |---|---|---|
 | 1.1.1 Non-text content | pass | The three pictures of the site have alt text saying what each home page reads; the bar split four ways and the year chart are role=img with a label, and the same numbers follow as a list and as a table. Logos have alt text; decorative swatches are hidden. |
-| 1.3.1 Info and relationships | pass | One h1, then h2 and h3 in order on every page. Navigation is a list. 'By part of the site' has a caption, column and row headers with scope; the year table has a caption and header cells. Sections are labelled by their headings. |
+| 1.3.1 Info and relationships | pass | One h1, then h2 and h3 in order on every page. Navigation is a list. Both home tables have a caption and header cells with scope. Sections are labelled by their headings. |
 | 1.3.2 Meaningful sequence | pass | The document order is the reading order: band, the three pictures, before, the four groups, the January 20 line, added, how to read, chart, parts. The collage only overlaps pictures; it does not reorder them. |
 | 1.4.1 Use of color | pass | Each colour in the split bar has a named row with its count and share beside it, and the undated group is hatched as well. The chart's red bars are also the ones right of the labelled 'Jan 20, 2025' line, with years under them and a table. The current page in the menu is underlined. |
 | 1.4.11 Non-text contrast | pass | Measured: chart bars 6.56:1 light and 7.59:1 dark; red 5.88 and 6.41; hatching 3.13 and 8.81; grey bars 3.33 and 3.95; green 5.30 and 8.41; dashed lines and outlined buttons 3.78 and 8.66; focus ring 6.2:1 on white and gold on the dark bands. |
-| 1.4.4 Resize text / 1.4.12 Text spacing | pass | Looked at 640 px wide (200% zoom) on Home and History: nothing cut off or overlapping. With the 1.4.12 spacing applied at 1280 and 320 px on Home, Browse and History, no text was clipped. |
-| 1.4.10 Reflow | fail | Search scrolls sideways by 4 px at 320 px (A-ecc38f). Every other page checked fits; the graph scrolls inside its own box, as two-dimensional content may. Words breaking inside tables at 320 px is listed as an advisory. |
+| 1.4.4 Resize text / 1.4.12 Text spacing | pass | Looked at 640 px wide (200% zoom) on Home and History: nothing cut off or overlapping. With the 1.4.12 spacing applied at 1280 and 320 px on Home, Browse, History, the folder tree, About and Search, no text was clipped and nothing scrolled sideways. |
+| 1.4.10 Reflow | pass | The automated check at 320 px passed on all 12 pages, Search included (its Words box no longer forces 288 px). Looked at Home and History at 320 px: tables break between words and every one fits (measured: no table wider than its box on Home, History or the folder tree); the chart shows every fourth |
 | 1.4.3 Contrast (minimum) | pass | Every pair axe could not settle was measured (see Cleared on review): band text 4.96:1 at worst, graph labels 12.75:1 and 14.19:1, the history line's label 7.7:1. axe found no failure elsewhere in light or dark mode. |
 | 2.4.4 Link purpose | pass | Each picture link starts with hidden words that say where it goes ('Browse the site as it was Before Jan 20, 2025'); 'Browse the 8,201' follows the group it lists; counts in the parts table are named by their row and column headers. |
 | 2.4.6 Headings and labels | pass | Headings name their sections; the home search box is labelled 'Search the saved pages' (hidden, with the Search button beside it, as on the deployed page); filter fields have visible labels. |
@@ -156,8 +125,8 @@ On /tree/ and /tree/publications, with 'The graph as a list' opened, each link i
 | 2.4.3 Focus order | pass | Tab order follows the page: menu, search, the three pictures, before and its four groups, added, the three buttons, the table disclosure, the parts table, the footer. |
 | 2.4.7 Focus visible | pass | Looked: a 3 px ring, dark gold on light backgrounds and pale gold on the dark bands; the pictures also lift and take a gold border; graph entries get a dark rim and bold underlined label. |
 | 2.4.11 Focus not obscured | pass | Nothing on the page is fixed or sticky. |
-| 2.5.8 Target size | fail | The links in 'The graph as a list' are 18 px tall and 23 px apart (finding). Everything else is 24 px or more, or far enough apart (table links are 21 px tall in rows about 50 px apart), or a link inside a sentence. |
-| 1.4.13 Content on hover or focus | fail | The home chart's pop-up label does not go away on Esc (finding). It stays while pointed at and the pointer can rest on it. |
+| 2.5.8 Target size | pass | Links in 'The graph as a list' are now 29 px apart (measured with the list open). Everything else is 24 px or more, or far enough apart (table links are 21 px tall in rows about 50 px apart), or a link inside a sentence. Graph entries are closer than 24 px, treated as before as essential to the draw |
+| 1.4.13 Content on hover or focus | pass | Tested the home chart's label with F114's steps: it shows when a bar is pointed at, stays while the pointer moves onto the label itself, and goes away on Esc without moving the pointer (opacity 0), staying away until the pointer leaves that bar. No other content appears on hover or focus. |
 | 2.2.2 Pause, stop, hide | pass | The pictures settle in about one second and the chart's bars rise once; neither repeats, and both are off under reduced motion (checked). The graph's spin has a Pause button, as before. |
 | 3.2.2 On input | pass | Filters apply only on the Show or Search button; no field navigates on change. |
 | 3.3.2 Labels or instructions | pass | Filter fields have visible labels. The home search box has a hidden label, a placeholder and a visible Search button beside it, unchanged from the deployed page. |
@@ -208,7 +177,14 @@ On /tree/ and /tree/publications, with 'The graph as a list' opened, each link i
 
 </details>
 
-## Advisory (58)
+## Fixed since the last run
+
+- `A-05a434` Links in 'The graph as a list' are 18 px tall and 23 px apart
+- `A-46d3a5` The chart's pop-up label on the home page cannot be dismissed with Esc
+- `A-ecc38f` Page scrolls sideways at 320 px wide
+- `S-29d206` Every page now loads its fonts from Google
+
+## Advisory (40)
 
 Optional. These items never block a pass.
 
@@ -237,7 +213,6 @@ Optional. These items never block a pass.
 | `V-6fe936` | validity | Multiple imports on one line | `tools/inventory.py:11` |  | Split imports |
 | `V-4ec133` | validity | Multiple imports on one line | `tools/live.py:13` |  | Split imports |
 | `V-d470b8` | validity | `common.CUT` imported but unused | `tools/live.py:15` |  | Remove unused import: `common.CUT` |
-| `V-f7bdf1` | validity | Multiple imports on one line | `tools/make_home_shots.py:11` |  | Split imports |
 | `V-aec1b1` | validity | Multiple imports on one line | `tools/sync.py:10` |  | Split imports |
 | `V-8eb545` | validity | Ambiguous variable name: `l` | `tools/sync.py:29` |  | See https://docs.astral.sh/ruff/rules/ for this rule. |
 | `V-beee46` | validity | Multiple imports on one line | `tools/warm_assets.py:7` |  | Split imports |
@@ -251,26 +226,9 @@ Optional. These items never block a pass.
 | `S-7aa6a0` | security | subprocess call - check for execution of untrusted input. | `tools/index.py:47` | A05:2025 · ASVS V1 | See https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html. If the flagged input can never come from outside (say why in the review), clear it. |
 | `S-ae9905` | security | Try, Except, Pass detected. | `tools/live.py:58` |  | See https://bandit.readthedocs.io/en/1.9.4/plugins/b110_try_except_pass.html. If the flagged input can never come from outside (say why in the review), clear it. |
 | `S-f45e3f` | security | Standard pseudo-random generators are not suitable for security/cryptographic purposes. | `tools/live.py:208` |  | See https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_calls.html#b311-random. If the flagged input can never come from outside (say why in the review), clear it. |
-| `S-aa85e6` | security | Consider possible security implications associated with the subprocess module. | `tools/make_home_shots.py:11` |  | See https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_imports.html#b404-import-subprocess. If the flagged input can never come from outside (say why in the review), clear it. |
-| `S-52236f` | security | subprocess call - check for execution of untrusted input. | `tools/make_home_shots.py:24` | A05:2025 · ASVS V1 | See https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html. If the flagged input can never come from outside (say why in the review), clear it. |
+| `S-56047d` | security | Consider possible security implications associated with the subprocess module. | `tools/make_home_shots.py:12` |  | See https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_imports.html#b404-import-subprocess. If the flagged input can never come from outside (say why in the review), clear it. |
+| `S-52236f` | security | subprocess call - check for execution of untrusted input. | `tools/make_home_shots.py:27` | A05:2025 · ASVS V1 | See https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html. If the flagged input can never come from outside (say why in the review), clear it. |
 | `S-c8f77d` | security | 2 requirement(s) without an exact version in requirements.txt | `requirements.txt` | A03:2025 · ASVS V15 | Pin each to the version tested (name==1.2.3), for example from `pip freeze`, so the audit and the deployment install the same thing. |
 | `S-00994e` | security | No content-security-policy header | `https://wayback-labs.sf.archive.org/usip/` | A02:2025 · ASVS V3 | Set it; it limits the damage of any XSS that gets through; a <meta http-equiv> CSP works on static hosts. |
-| `S-36c938` | security | Page contacts a third party: fonts.googleapis.com | `/` | ASVS V3 | Every visitor's IP address and the page they are on go to this host. Serve the file from the explorer itself (fonts and libraries can be vendored), or keep it and say so in the review. |
-| `S-21f485` | security | Page contacts a third party: fonts.gstatic.com | `/` | ASVS V3 | Every visitor's IP address and the page they are on go to this host. Serve the file from the explorer itself (fonts and libraries can be vendored), or keep it and say so in the review. |
-| `S-5da5bb` | security | Page contacts a third party: fonts.googleapis.com | `/browse` | ASVS V3 | Every visitor's IP address and the page they are on go to this host. Serve the file from the explorer itself (fonts and libraries can be vendored), or keep it and say so in the review. |
-| `S-a12a6c` | security | Page contacts a third party: fonts.gstatic.com | `/browse` | ASVS V3 | Every visitor's IP address and the page they are on go to this host. Serve the file from the explorer itself (fonts and libraries can be vendored), or keep it and say so in the review. |
-| `S-78165d` | security | Page contacts a third party: fonts.googleapis.com | `/search` | ASVS V3 | Every visitor's IP address and the page they are on go to this host. Serve the file from the explorer itself (fonts and libraries can be vendored), or keep it and say so in the review. |
-| `S-b75f12` | security | Page contacts a third party: fonts.gstatic.com | `/search` | ASVS V3 | Every visitor's IP address and the page they are on go to this host. Serve the file from the explorer itself (fonts and libraries can be vendored), or keep it and say so in the review. |
-| `S-e57265` | security | Page contacts a third party: fonts.googleapis.com | `/tree/` | ASVS V3 | Every visitor's IP address and the page they are on go to this host. Serve the file from the explorer itself (fonts and libraries can be vendored), or keep it and say so in the review. |
-| `S-d049b4` | security | Page contacts a third party: fonts.gstatic.com | `/tree/` | ASVS V3 | Every visitor's IP address and the page they are on go to this host. Serve the file from the explorer itself (fonts and libraries can be vendored), or keep it and say so in the review. |
-| `S-c52c6b` | security | Page contacts a third party: fonts.googleapis.com | `/tree/publications` | ASVS V3 | Every visitor's IP address and the page they are on go to this host. Serve the file from the explorer itself (fonts and libraries can be vendored), or keep it and say so in the review. |
-| `S-92b64a` | security | Page contacts a third party: fonts.gstatic.com | `/tree/publications` | ASVS V3 | Every visitor's IP address and the page they are on go to this host. Serve the file from the explorer itself (fonts and libraries can be vendored), or keep it and say so in the review. |
-| `S-46c646` | security | Page contacts a third party: fonts.googleapis.com | `/tree/node` | ASVS V3 | Every visitor's IP address and the page they are on go to this host. Serve the file from the explorer itself (fonts and libraries can be vendored), or keep it and say so in the review. |
-| `S-b49bc0` | security | Page contacts a third party: fonts.gstatic.com | `/tree/node` | ASVS V3 | Every visitor's IP address and the page they are on go to this host. Serve the file from the explorer itself (fonts and libraries can be vendored), or keep it and say so in the review. |
-| `S-81de30` | security | Page contacts a third party: fonts.googleapis.com | `/about` | ASVS V3 | Every visitor's IP address and the page they are on go to this host. Serve the file from the explorer itself (fonts and libraries can be vendored), or keep it and say so in the review. |
-| `S-094b89` | security | Page contacts a third party: fonts.gstatic.com | `/about` | ASVS V3 | Every visitor's IP address and the page they are on go to this host. Serve the file from the explorer itself (fonts and libraries can be vendored), or keep it and say so in the review. |
-| `S-077f70` | security | Page contacts a third party: fonts.googleapis.com | `/history/publications/item-1` | ASVS V3 | Every visitor's IP address and the page they are on go to this host. Serve the file from the explorer itself (fonts and libraries can be vendored), or keep it and say so in the review. |
-| `S-5fa1d0` | security | Page contacts a third party: fonts.gstatic.com | `/history/publications/item-1` | ASVS V3 | Every visitor's IP address and the page they are on go to this host. Serve the file from the explorer itself (fonts and libraries can be vendored), or keep it and say so in the review. |
-| `A-a7bbed` | accessibility | At 320 px wide, table words break in the middle and the chart's year labels stack | `app/static/style.css:285, 327, 336 and 340` | WCAG 1.4.10 | Use `overflow-wrap:break-word` for td and th (a column then keeps whole words; a table that cannot fit scrolls inside its own box, which data tables may do), and give `.years span` `white-space:nowrap` with every fourth label shown below 400 px. |
 
-<!-- explorer-checks:state {"passing": false, "date": "2026-12-29", "commit": "ad096ad5e569e4f02d60bdedc7a4786f8a8bd36d", "open": ["A-05a434", "A-46d3a5", "A-ecc38f", "S-29d206"], "titles": {"A-ecc38f": "Page scrolls sideways at 320 px wide", "A-46d3a5": "The chart's pop-up label on the home page cannot be dismissed with Esc", "A-05a434": "Links in 'The graph as a list' are 18 px tall and 23 px apart", "S-29d206": "Every page now loads its fonts from Google"}} -->
+<!-- explorer-checks:state {"passing": true, "date": "2026-12-29", "commit": "b11866c092266de492705bc688cdbcfebd7f36c5", "open": [], "titles": {}} -->
