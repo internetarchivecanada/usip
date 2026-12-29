@@ -211,8 +211,47 @@ def home():
                               and last_ok is not null and cat not in ('kept','new_live') group by y order by y""").fetchall()
     secs = db().execute("""select section, count(*) n, sum(cat='gone_after') g, sum(cat in ('new_live','new_gone')) a
                            from page where kind in ('page','pdf','document') group by section order by n desc""").fetchall()
-    gm = db().execute("select max(n) from (select count(*) n from page group by substr(last_ok,1,4))").fetchone()[0]
-    return render_template("home.html", cs=cs, by_year=by_year, secs=secs, ymax=gm, lv=live_info())
+    return render_template("home.html", cs=cs, by_year=by_year, secs=secs, lv=live_info(),
+                           fates=home_fates(cs), chart=home_chart(by_year), doors=home_doors())
+
+
+HOME_FATES = (("removed", "gone_after", "gone", "Saved on or after January 20, 2025, and not on the live site today."),
+              ("undated", "gone_unknown", "unknown", "Online before January 20, 2025; no saved copy shows when each came down."),
+              ("earlier", "gone_before", "earlier", "Saved working, then saved as not found, all before January 20, 2025."),
+              ("kept", "kept", "kept", "Online before January 20, 2025, and the live site lists the same address today. The page may have changed."))
+
+
+def home_fates(cs):
+    """The four groups that make up "Online before Jan 20, 2025" (SHOW['before']), each with its share of that total."""
+    assert {f[1] for f in HOME_FATES} == set(SHOW["before"][1])
+    total = sum(cs.get(cat, 0) for _, cat, _, _ in HOME_FATES)
+    out = []
+    for show, cat, cls, text in HOME_FATES:
+        n = cs.get(cat, 0)
+        p = 100 * n / total if total else 0
+        out.append({"show": show, "cls": cls, "label": SHOW[show][0], "text": text, "n": n,
+                    "pct": ("%.3f%%" if 0 < p < 0.1 else "%.1f%%") % p})
+    return out
+
+
+def home_chart(by_year):
+    """Scale and labels for the chart of last working copies by year: gridlines every 10,000 up to a round top, the value
+    written over each year that stands above both its neighbours, and the place of the January 20, 2025 line."""
+    ns = [r["n"] for r in by_year]
+    top = max(10000, -(-max(ns, default=0) // 10000) * 10000)
+    labelled = set()
+    for i, n in enumerate(ns):
+        left, right = (ns[i - 1] if i else 0), (ns[i + 1] if i + 1 < len(ns) else 0)
+        if n >= 0.2 * max(ns) and n > left and n > right:
+            labelled.add(by_year[i]["y"])
+    post = [i for i, r in enumerate(by_year) if r["y"] >= CUT[:4]]
+    return {"top": top, "grid": list(range(10000, top, 10000)), "labelled": labelled, "cut": post[0] if post else None}
+
+
+def home_doors():
+    """Dates of the three copies of the old home page that the home page's pictures link to."""
+    row = find("/")
+    return {name: c[1] for name, c in copy_rows(row).items()} if row else {}
 
 
 def live_info():

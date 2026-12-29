@@ -1,68 +1,142 @@
 {% extends "base.html" %}
+{% block body %}home{% endblock %}
 {% block main %}
-<h1>USIP.org, Rebuilt</h1>
-<p class="lede">See what www.usip.org said before January 20, 2025, what has gone from it since, and what has been added. The Wayback Machine saved these pages; the live site was read on {{ lv.read|dp if lv.read else 'a recent day' }} to see what is there today.</p>
-<section class="cta" aria-labelledby="cta-h">
-  <h2 id="cta-h">Browse www.usip.org as a website</h2>
-  <p>Open the rebuilt site and click around it with the old site’s own menus, header and links. Every page is the Wayback Machine’s saved copy, and a thin bar at the top of each page says when it was saved and whether it is still on the live site.</p>
-  <p><a class="btn" href="{{ site_url('/') }}">Browse the site as it was before Jan 20, 2025</a>
-  <a class="btn sec" href="{{ site_url('/', 'after') }}">Browse the copies saved since Jan 20, 2025</a>
-  <a class="btn sec" href="{{ site_url('/', 'live') }}">Browse the live site’s pages</a></p>
-</section>
-<form class="searchbox" role="search" action="{{ url_for('search') }}" method="get">
-  <label for="q" style="position:absolute;width:1px;height:1px;overflow:hidden">Search the saved pages</label>
-  <input id="q" type="search" name="q" placeholder="Search every saved page and PDF" autocomplete="off">
-  <button type="submit">Search</button>
-</form>
-
 {% set before = total_for('docs','before') %}
-<div class="line"><span class="tag">January 20, 2025</span>
-<h2 style="margin-top:.3em">Before and after</h2>
-<p>Counts are for web pages and documents (PDFs, Word files and the like). Each count opens a list you can browse and download.</p>
-<div class="cards">
-  <div class="card before"><h3>Online before Jan 20, 2025</h3><span class="num">{{ before|n }}</span>
-    <p>Addresses with a saved copy that loaded normally before January 20, 2025.</p><a href="{{ url_for('browse', show='before') }}">Browse them</a></div>
-  <div class="card gone"><h3>Gone since Jan 20, 2025</h3><span class="num">{{ cs.get('gone_after',0)|n }}</span>
-    <p>Saved on or after January 20, 2025, and not on the live site today.</p><a href="{{ url_for('browse', show='removed') }}">Browse them</a></div>
-  <div class="card unknown"><h3>Not on the live site, removal not dated</h3><span class="num">{{ cs.get('gone_unknown',0)|n }}</span>
-    <p>Online before January 20, 2025; no saved copy shows when each came down.</p><a href="{{ url_for('browse', show='undated') }}">Browse them</a></div>
-  <div class="card earlier"><h3>Gone before Jan 20, 2025</h3><span class="num">{{ cs.get('gone_before',0)|n }}</span>
-    <p>Saved working, then saved as not found, all before January 20, 2025.</p><a href="{{ url_for('browse', show='earlier') }}">Browse them</a></div>
-  <div class="card kept"><h3>Still on the live site</h3><span class="num">{{ cs.get('kept',0)|n }}</span>
-    <p>Online before January 20, 2025, and the live site lists the same address today. The page may have changed.</p><a href="{{ url_for('browse', show='kept') }}">Browse them</a></div>
-  <div class="card added"><h3>Added since Jan 20, 2025</h3><span class="num">{{ (cs.get('new_live',0)+cs.get('new_gone',0))|n }}</span>
-    <p>First saved on or after January 20, 2025 ({{ cs.get('new_live',0)|n }} on the live site today).</p><a href="{{ url_for('browse', show='added') }}">Browse them</a></div>
-</div>
-<p><a class="btn sec" href="{{ url_for('browse', show='all') }}">Everything ever online: {{ total_for('docs','all')|n }} pages and documents</a>
- <a class="btn sec" href="{{ url_for('tree') }}">Walk the site as a folder tree</a>
- <a class="btn sec" href="{{ url_for('tree') }}#graph">See the site as a radial tree graph</a></p>
-</div>
+{% set added = cs.get('new_live',0) + cs.get('new_gone',0) %}
 
-<h2>How to read these groups</h2>
-<ul>
-<li><strong>Online before Jan 20, 2025</strong> means the Wayback Machine saved a copy of that address, before that day, that loaded normally. It does not mean the page was still online on that day: the date of the last saved copy is shown on every page.</li>
-<li><strong>Gone since Jan 20, 2025</strong> is the strongest case: a saved copy from on or after that day shows the page was still online, and it is not on the live site today.</li>
-<li><strong>Removal not dated</strong> is the largest group. These addresses are not on the live site, but the Wayback Machine has no later copy that shows whether they were still online on January 20, 2025 or when they came down. Their last saved copies run from 1997 to early 2025; see the chart below.</li>
-<li>An address that now forwards somewhere else is not the same as a page that is gone; each page's history says when the Wayback Machine saw it forward. We did not check that the other address holds the same material.</li>
-</ul>
+<div class="hero"><div class="wrap hero-in">
+  <div class="intro">
+    <p class="eyebrow">Wayback Machine Labs · Internet Archive</p>
+    <h1>USIP.org, Rebuilt</h1>
+    <p class="lede">See what www.usip.org said before January 20, 2025, what has gone from it since, and what has been added. The Wayback Machine saved these pages; the live site was read on {{ lv.read|dp if lv.read else 'a recent day' }} to see what is there today.</p>
+    <form class="searchbox" role="search" action="{{ url_for('search') }}" method="get">
+      <label class="vh" for="q">Search the saved pages</label>
+      <input id="q" type="search" name="q" placeholder="Search every saved page and PDF" autocomplete="off">
+      <button type="submit">Search</button>
+    </form>
+  </div>
 
-<h2>When each page last worked</h2>
-<p class="small muted">For pages and documents not on the live site today: how many had their last working saved copy in each year. Red bars are 2025 and later.</p>
-{% set ymax = by_year|map(attribute='n')|max %}
-<div class="bars" role="img" aria-label="Bar chart of pages by the year of their last working saved copy; the tallest year is {{ (by_year|sort(attribute='n')|last)['y'] }}">
-{% for r in by_year %}<div class="b{% if r.y >= '2025' %} post{% endif %}" style="height:{{ (r.n / ymax * 100)|round(1) }}%" title="{{ r.y }}: {{ r.n|n }}"></div>{% endfor %}
-</div>
-<div class="xl" aria-hidden="true">{% for r in by_year %}<span>{{ r.y[2:] if (loop.index0 % 2 == 0) else '' }}</span>{% endfor %}</div>
-<details><summary>The same numbers as a table</summary>
-<table><caption class="small muted">Last working saved copy, by year</caption><thead><tr><th>Year</th><th class="num">Pages and documents</th></tr></thead><tbody>
-{% for r in by_year %}<tr><td>{{ r.y }}</td><td class="num">{{ r.n|n }}</td></tr>{% endfor %}</tbody></table></details>
+  <section class="doors" aria-labelledby="cta-h">
+    <h2 id="cta-h">Browse www.usip.org as a website</h2>
+    <p>Open the rebuilt site and click around it with the old site’s own menus, header and links. Every page is the Wayback Machine’s saved copy, and a thin bar at the top of each page says when it was saved and whether it is still on the live site.</p>
+    {# The pictures are of the home page's three copies (tools/make_home_shots.py); the dates are read from the copies held now. #}
+    <div class="collage">
+      <a class="win win-before" href="{{ site_url('/') }}">
+        <span class="win-bar"><b><span class="vh">Browse the site as it was </span>Before Jan 20, 2025</b>{% if doors.get('before') %}<span class="mono">saved {{ doors['before']|d }}</span>{% endif %}</span>
+        <img src="{{ url_for('static', filename='home-before.jpg') }}" width="1040" height="650" alt="The saved home page reads United States Institute of Peace.">
+      </a>
+      <a class="win win-after" href="{{ site_url('/', 'after') }}">
+        <span class="win-bar"><b><span class="vh">Browse the copies saved </span>Since Jan 20, 2025</b>{% if doors.get('after') %}<span class="mono">saved {{ doors['after']|d }}</span>{% endif %}</span>
+        <img src="{{ url_for('static', filename='home-after.jpg') }}" width="680" height="425" alt="The saved home page reads Donald J. Trump Institute of Peace.">
+      </a>
+      <a class="win win-live" href="{{ site_url('/', 'live') }}">
+        <span class="win-bar"><b><span class="vh">Browse </span>The live site’s pages</b>{% if doors.get('live') %}<span class="mono">read {{ doors['live']|d }}</span>{% endif %}</span>
+        <img src="{{ url_for('static', filename='home-live.jpg') }}" width="680" height="425" alt="The live home page reads Donald J. Trump Institute of Peace.">
+      </a>
+    </div>
+  </section>
+</div></div>
 
-<h2>By part of the site</h2>
-<table><caption class="small muted">Pages and documents, by part of the site</caption>
-<thead><tr><th>Part of the site</th><th class="num">All time</th><th class="num">Gone since Jan 20, 2025</th><th class="num">Added since Jan 20, 2025</th></tr></thead><tbody>
-{% for s in secs %}<tr><td><a href="{{ url_for('browse', show='all', section=s.section) }}">{{ s.section }}</a></td><td class="num">{{ s.n|n }}</td>
-<td class="num">{% if s.g %}<a href="{{ url_for('browse', show='removed', section=s.section) }}">{{ s.g|n }}</a>{% else %}0{% endif %}</td>
-<td class="num">{% if s.a %}<a href="{{ url_for('browse', show='added', section=s.section) }}">{{ s.a|n }}</a>{% else %}0{% endif %}</td></tr>{% endfor %}
-</tbody></table>
-<p class="small muted">Images, audio and video are listed too: choose “Every kind” on the Browse page.</p>
+<section class="hsec" aria-labelledby="ba-h"><div class="wrap">
+  <div class="sec-head">
+    <h2 id="ba-h">Before and after</h2>
+    <p>Counts are for web pages and documents (PDFs, Word files and the like). Each count opens a list you can browse and download.</p>
+  </div>
+
+  <div class="diptych">
+    <div class="side before">
+      <h3 class="label">Online before Jan 20, 2025</h3>
+      <p class="bignum">{{ before|n }}</p>
+      <p>Addresses with a saved copy that loaded normally before January 20, 2025.</p>
+      <a class="more" href="{{ url_for('browse', show='before') }}">Browse the {{ before|n }}</a>
+
+      {# The four groups below are exactly the addresses counted above (SHOW['before'] in app.py). #}
+      <div class="fates">
+        <p class="fates-cap">Those {{ before|n }} addresses today</p>
+        <div class="fate-wrap">
+          <p class="flag" aria-hidden="true">{{ cs.get('kept',0)|n }} still on the live site</p>
+          <div class="fate-strip" role="img" aria-label="One bar split four ways: {% for f in fates %}{{ f.pct }} {{ f.label|lower|replace('jan 20', 'January 20') }}{{ '; ' if not loop.last else '.' }}{% endfor %}">{% for f in fates %}<i class="{{ f.cls }}" style="flex:{{ f.n }} 0 0"></i>{% endfor %}</div>
+        </div>
+        <ul class="fate-list">
+          {% for f in fates %}<li><span class="key {{ f.cls }}" aria-hidden="true"></span><h3>{{ f.label }}</h3>
+            <p class="n">{{ f.n|n }}<small>{{ f.pct }}</small></p>
+            <p class="d">{{ f.text }} <a href="{{ url_for('browse', show=f.show) }}">Browse the {{ f.n|n }}</a></p></li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+
+    <div class="theline" aria-hidden="true"><span>January 20, 2025</span></div>
+
+    <div class="side after">
+      <h3 class="label">Added since Jan 20, 2025</h3>
+      <p class="bignum">{{ added|n }}</p>
+      <p>First saved on or after January 20, 2025 ({{ cs.get('new_live',0)|n }} on the live site today).</p>
+      <a class="more" href="{{ url_for('browse', show='added') }}">Browse the {{ added|n }}</a>
+      {% if added %}<div class="mini" aria-hidden="true"><i class="on" style="flex:{{ cs.get('new_live',0) }} 0 0"></i><i style="flex:{{ cs.get('new_gone',0) }} 0 0"></i></div>
+      <p class="mini-cap"><span class="key added" aria-hidden="true"></span>{{ cs.get('new_live',0)|n }} of the {{ added|n }} are on the live site today</p>{% endif %}
+    </div>
+  </div>
+
+  <p class="sum">
+    <a class="btn" href="{{ url_for('browse', show='all') }}">Everything ever online: {{ total_for('docs','all')|n }} pages and documents</a>
+    <a class="btn sec" href="{{ url_for('tree') }}">Walk the site as a folder tree</a>
+    <a class="btn sec" href="{{ url_for('tree') }}#graph">See the site as a radial tree graph</a>
+  </p>
+</div></section>
+
+<section class="hsec read" aria-labelledby="read-h"><div class="wrap">
+  <h2 id="read-h">How to read these groups</h2>
+  <ul>
+    <li class="r-before"><strong>Online before Jan 20, 2025</strong> means the Wayback Machine saved a copy of that address, before that day, that loaded normally. It does not mean the page was still online on that day: the date of the last saved copy is shown on every page.</li>
+    <li class="r-gone"><strong>Gone since Jan 20, 2025</strong> is the strongest case: a saved copy from on or after that day shows the page was still online, and it is not on the live site today.</li>
+    <li class="r-unknown"><strong>Removal not dated</strong> is the largest group. These addresses are not on the live site, but the Wayback Machine has no later copy that shows whether they were still online on January 20, 2025 or when they came down. Their last saved copies run from 1997 to early 2025; see the chart below.</li>
+    <li>An address that now forwards somewhere else is not the same as a page that is gone; each page's history says when the Wayback Machine saw it forward. We did not check that the other address holds the same material.</li>
+  </ul>
+</div></section>
+
+<section class="hsec" aria-labelledby="when-h"><div class="wrap">
+  <div class="sec-head">
+    <h2 id="when-h">When each page last worked</h2>
+    <p>For pages and documents not on the live site today: how many had their last working saved copy in each year. Red bars are 2025 and later.</p>
+  </div>
+  {% if by_year %}
+  <div class="chart" id="chart" style="--cols:{{ by_year|length }};--at:{{ chart.cut }}">
+    <div class="plot" role="img" aria-label="Bar chart of pages by the year of their last working saved copy; the tallest year is {{ (by_year|sort(attribute='n')|last)['y'] }}">
+      {% for g in chart.grid %}<div class="gridline" style="bottom:{{ (g / chart.top * 100)|round(2) }}%"><span>{{ g|n }}</span></div>{% endfor %}
+      <div class="chart-bars">{% for r in by_year %}<div class="bar{% if r.y >= '2025' %} post{% endif %}" style="--v:{{ (r.n / chart.top)|round(4) }};--i:{{ loop.index0 }}" data-t="{{ r.y }}: {{ r.n|n }}">{% if r.y in chart.labelled %}<b>{{ r.n|n }}</b>{% endif %}</div>{% endfor %}</div>
+      {% if chart.cut is not none %}<div class="chart-cut"><span>Jan 20, 2025</span></div>{% endif %}
+    </div>
+    <div class="years" aria-hidden="true">{% for r in by_year %}<span{% if r.y >= '2025' %} class="post"{% endif %}>{{ r.y[2:] }}</span>{% endfor %}</div>
+  </div>
+  <details><summary>The same numbers as a table</summary>
+    <table><caption>Last working saved copy, by year</caption><thead><tr><th>Year</th><th class="num">Pages and documents</th></tr></thead><tbody>
+    {% for r in by_year %}<tr><td>{{ r.y }}</td><td class="num">{{ r.n|n }}</td></tr>{% endfor %}</tbody></table>
+  </details>
+  {% endif %}
+</div></section>
+
+<section class="hsec tight" aria-labelledby="parts-h"><div class="wrap">
+  <div class="sec-head">
+    <h2 id="parts-h">By part of the site</h2>
+  </div>
+  <ul class="bar-legend" aria-hidden="true">
+    <li><i></i>All time, each bar to the same scale</li>
+    <li><i class="gone"></i>The share of it gone since Jan 20, 2025</li>
+  </ul>
+  {% set smax = secs|map(attribute='n')|max if secs else 1 %}
+  <div class="scroll">
+  <table class="parts"><caption>Pages and documents, by part of the site</caption>
+  <thead><tr><th scope="col">Part of the site</th><th scope="col" class="num">All time</th><td class="barcell"></td><th scope="col" class="num">Gone since Jan 20, 2025</th><th scope="col" class="num">Added since Jan 20, 2025</th></tr></thead>
+  <tbody>
+  {% for s in secs %}<tr><th scope="row"><a href="{{ url_for('browse', show='all', section=s.section) }}">{{ s.section }}</a></th><td class="num">{{ s.n|n }}</td>
+    <td class="barcell"><span class="pb{% if s.g %} has-g{% endif %}" style="--w:{{ (s.n / smax * 100)|round(2) }}%{% if s.g %};--g:{{ (s.g / s.n * 100)|round(2) }}%{% endif %}"></span></td>
+    {% if s.g %}<td class="num g"><a href="{{ url_for('browse', show='removed', section=s.section) }}">{{ s.g|n }}</a></td>{% else %}<td class="num zero">0</td>{% endif %}
+    {% if s.a %}<td class="num"><a href="{{ url_for('browse', show='added', section=s.section) }}">{{ s.a|n }}</a></td>{% else %}<td class="num zero">0</td>{% endif %}</tr>
+  {% endfor %}
+  </tbody></table>
+  </div>
+  <p class="table-note">Images, audio and video are listed too: choose “Every kind” on the Browse page.</p>
+</div></section>
+<script src="{{ url_for('static', filename='home.js') }}" defer></script>
 {% endblock %}

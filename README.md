@@ -46,6 +46,19 @@ menu (its second level is read from the JSON the old page carried), the search p
 old page submits to this site's search with `go=site`, so results open in the rebuilt site. An address with no copy shows a notice
 (`site_missing.html`) with links to the Wayback Machine and the live site.
 
+## The home page and the look of the explorer
+
+The explorer's own pages (everything except `/site/` and `/view/`) share `app/templates/base.html` and `app/static/style.css`.
+The look borrows from the old www.usip.org: a deep teal-to-navy band, light headings over a short gold rule, square edges.
+Type is Albert Sans, Spectral SC and IBM Plex Mono, loaded from Google Fonts in `base.html`.
+
+The home page (`home.html`, `home()` in `app/app.py`) opens with three pictures of the old home page, one for each copy the
+rebuilt site can show; `tools/make_home_shots.py` makes them, and the dates beside them are read from the copies held now.
+Below, "Online before Jan 20, 2025" is split into the four groups that make it up (`home_fates`, which checks itself against
+`SHOW['before']`), on one side of a line for January 20, 2025, with "Added since" on the other. The chart of last working
+copies takes its scale and labels from `home_chart`. `app/static/home.js` only makes the chart's bars rise when it scrolls
+into view; the page is complete without it.
+
 ## Radial tree graphs (`/tree/`)
 
 Every folder tree page starts with a radial tree graph of that folder, two levels deep, drawn as SVG by the server (`app/radial.py`,
