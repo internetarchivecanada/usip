@@ -53,7 +53,8 @@ The look borrows from the old www.usip.org: a deep teal-to-navy band, light head
 Type is Albert Sans, Spectral SC and IBM Plex Mono, served from `app/static/fonts/` (declared at the top of `style.css`; SIL Open Font License, with the licence texts in the same folder), so these pages ask no other site for anything.
 
 The home page (`home.html`, `home()` in `app/app.py`) opens with three pictures of the old home page, one for each copy the
-rebuilt site can show; `tools/make_home_shots.py` makes them, and the dates beside them are read from the copies held now.
+rebuilt site can show; `tools/make_home_shots.py` makes them (it needs Playwright, and waits for the video behind the newer
+page's heading, leaving a picture alone if that video cannot be loaded), and the dates beside them are read from the copies held now.
 Below, "Online before Jan 20, 2025" is split into the four groups that make it up (`home_fates`, which checks itself against
 `SHOW['before']`), on one side of a line for January 20, 2025, with "Added since" on the other. The chart of last working
 copies takes its scale and labels from `home_chart`. `app/static/home.js` only makes the chart's bars rise when it scrolls
